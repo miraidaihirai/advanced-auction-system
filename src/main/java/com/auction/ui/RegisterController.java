@@ -115,6 +115,20 @@ public class RegisterController implements SessionAware {
                         "Chào mừng " + profile.name() + " gia nhập cộng đồng BidX!");
             });
         }
+
+        @Override
+        public void onDisconnected() {
+            if (!registerInProgress) {
+                return;
+            }
+            Platform.runLater(() -> {
+                registerInProgress = false;
+                btnRegister.setDisable(false);
+                errorRegister.setStyle("-fx-text-fill: #FB7185; -fx-font-size: 12.5px; -fx-font-weight: bold;");
+                errorRegister.setText("Mất kết nối đến máy chủ BidX. Hãy kiểm tra Server đã chạy chưa.");
+                BidXAnimations.shake(registerCard);
+            });
+        }
     };
 
     @FXML
@@ -212,6 +226,13 @@ public class RegisterController implements SessionAware {
         }
         if (promoShowcase != null) {
             promoShowcase.startLoop();
+        }
+    }
+
+    @Override
+    public void onViewHidden() {
+        if (promoShowcase != null) {
+            promoShowcase.stopLoop();
         }
     }
 

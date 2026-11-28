@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 import com.auction.item.Item;
 import com.auction.session.ClientSession;
@@ -150,6 +151,7 @@ public class HomeController implements SessionAware {
     private double lastDisplayedBalance = -1;
     private Timeline countdownTicker;
     private TranslateTransition tickerTransition;
+    private Consumer<Boolean> themeListener;
 
     @FXML
     public void initialize() {
@@ -189,7 +191,8 @@ public class HomeController implements SessionAware {
         BidXAnimations.applyButtonJuice(btnHeroAction);
         BidXAnimations.attachButtonGlowPulse(btnHeroAction);
         ThemeManager.syncToggleButton(btnThemeToggle);
-        ThemeManager.addListener(dark -> ThemeManager.syncToggleButton(btnThemeToggle));
+        themeListener = dark -> ThemeManager.syncToggleButton(btnThemeToggle);
+        ThemeManager.addListener(themeListener);
 
         if (walletHubSlot != null) {
             walletPanel = new BidXWalletPanel(false, this::submitDeposit, this::submitWithdraw);
@@ -864,6 +867,12 @@ public class HomeController implements SessionAware {
     public void detachSession() {
         if (countdownTicker != null) {
             countdownTicker.stop();
+        }
+        if (tickerTransition != null) {
+            tickerTransition.stop();
+        }
+        if (themeListener != null) {
+            ThemeManager.removeListener(themeListener);
         }
         if (this.clientSession != null && this.clientSession.getClient() != null && eventListener != null) {
             this.clientSession.getClient().removeListener(eventListener);

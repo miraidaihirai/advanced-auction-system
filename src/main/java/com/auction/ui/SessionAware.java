@@ -5,6 +5,9 @@ import com.auction.session.ClientSession;
 public interface SessionAware {
     void setClientSession(ClientSession session);
 
+    default void onViewHidden() {
+    }
+
     default void detachSession() {
     }
 }

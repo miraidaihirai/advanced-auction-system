@@ -3,6 +3,7 @@ package com.auction.ui;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.auction.session.ClientSession;
 
@@ -107,6 +108,7 @@ public class AdminDashboardController implements SessionAware {
     private String monitorFilter = "ALL";
     private AuctionDetail rejectTargetAuction;
     private double lastTotalSellerPayout = -1;
+    private Consumer<Boolean> themeListener;
 
     @FXML
     public void initialize() {
@@ -130,7 +132,8 @@ public class AdminDashboardController implements SessionAware {
 
         BidXAnimations.startPulse(lblPendingNavBadge, 0.72, 1.08, 1600);
         ThemeManager.syncToggleButton(btnThemeToggle);
-        ThemeManager.addListener(dark -> ThemeManager.syncToggleButton(btnThemeToggle));
+        themeListener = dark -> ThemeManager.syncToggleButton(btnThemeToggle);
+        ThemeManager.addListener(themeListener);
     }
 
     @FXML
@@ -661,6 +664,9 @@ public class AdminDashboardController implements SessionAware {
 
     @Override
     public void detachSession() {
+        if (themeListener != null) {
+            ThemeManager.removeListener(themeListener);
+        }
         if (this.clientSession != null && this.clientSession.getClient() != null && listener != null) {
             this.clientSession.getClient().removeListener(listener);
         }

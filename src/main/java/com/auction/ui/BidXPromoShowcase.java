@@ -85,7 +85,13 @@ public class BidXPromoShowcase extends StackPane {
     };
 
     private static final class SparkParticle {
-        double x, y, vx, vy, size, alpha, hueShift;
+        double x;
+        double y;
+        double vx;
+        double vy;
+        double size;
+        double alpha;
+        double hueShift;
     }
 
     private final Canvas canvas;

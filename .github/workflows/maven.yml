@@ -29,7 +29,7 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build, Test and Verify with Maven
+      - name: Checkstyle, Build, Test and Verify with Maven
         run: mvn -B -V clean verify --file pom.xml
 
       - name: Upload JaCoCo Coverage Report

@@ -1,12 +1,15 @@
 package com.auction;
 
 import com.auction.item.Item;
-import com.auction.item.factory.*;
+import com.auction.item.factory.ElectronicsFactory;
+import com.auction.item.factory.ItemFactory;
 import com.auction.exceptions.AuthenticationException;
 import com.auction.exceptions.AuctionClosedException;
 import com.auction.exceptions.InvalidBidException;
 import com.auction.manager.AuctionManager;
-import com.auction.model.*;
+import com.auction.model.Auction;
+import com.auction.model.Bidder;
+import com.auction.model.Seller;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

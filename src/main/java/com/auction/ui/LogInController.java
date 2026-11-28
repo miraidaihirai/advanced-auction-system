@@ -163,6 +163,13 @@ public class LogInController implements SessionAware {
         }
     }
 
+    @Override
+    public void onViewHidden() {
+        if (promoShowcase != null) {
+            promoShowcase.stopLoop();
+        }
+    }
+
     private void quickLogin(String userId) {
         usernameField.setText(userId);
         passwordField.setText("password123");

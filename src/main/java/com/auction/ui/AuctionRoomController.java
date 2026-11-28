@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 import com.auction.model.BidTransaction;
 import com.auction.session.ClientSession;
@@ -197,6 +198,7 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
 
     private XYChart.Series<String, Number> priceSeries;
     private Timeline countdownTimeline;
+    private Consumer<Boolean> themeListener;
     private final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     @FXML
@@ -234,7 +236,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         BidXAnimations.applyButtonJuice(btnQuick4);
         BidXAnimations.startPulse(lblLiveBadge, 0.72, 1.04, 1700);
         ThemeManager.syncToggleButton(btnThemeToggle);
-        ThemeManager.addListener(dark -> ThemeManager.syncToggleButton(btnThemeToggle));
+        themeListener = dark -> ThemeManager.syncToggleButton(btnThemeToggle);
+        ThemeManager.addListener(themeListener);
 
         priceSeries = new XYChart.Series<>();
         priceSeries.setName("Giá đấu");
@@ -323,6 +326,12 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         if (countdownTimeline != null) {
             countdownTimeline.stop();
         }
+        if (activeEmojiPopup != null && activeEmojiPopup.isShowing()) {
+            activeEmojiPopup.hide();
+        }
+        if (themeListener != null) {
+            ThemeManager.removeListener(themeListener);
+        }
         if (this.clientSession != null && this.clientSession.getClient() != null) {
             this.clientSession.getClient().removeListener(this);
         }
@@ -371,6 +380,15 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
     public void loadAuctionDetail(AuctionDetail detail) {
         if (detail == null) {
             return;
+        }
+        String previousAuctionId = this.currentAuctionId;
+        if (clientSession != null && clientSession.isConnected()
+                && previousAuctionId != null && !previousAuctionId.isEmpty()
+                && !previousAuctionId.equals(detail.auctionId())) {
+            try {
+                clientSession.getClient().leaveAuction(previousAuctionId);
+            } catch (Exception ignored) {
+            }
         }
         this.currentDetail = detail;
         this.currentAuctionId = detail.auctionId();
@@ -972,6 +990,12 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         if (text.isEmpty()) {
             return;
         }
+        if (text.startsWith("REACT:")) {
+            text = text.substring("REACT:".length()).trim();
+            if (text.isEmpty()) {
+                return;
+            }
+        }
         clientSession.getClient().sendRoomChat(currentAuctionId, text);
         txtChatInput.clear();
         SoundEffects.playReactionTap();
@@ -979,6 +1003,9 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
 
     @FXML
     public void handleBackToHome() {
+        if (activeEmojiPopup != null && activeEmojiPopup.isShowing()) {
+            activeEmojiPopup.hide();
+        }
         if (clientSession != null && clientSession.isConnected() && !currentAuctionId.isEmpty()) {
             try {
                 clientSession.getClient().leaveAuction(currentAuctionId);

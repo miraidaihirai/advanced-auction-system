@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import com.auction.item.factory.ArtFactory;
 import com.auction.item.factory.ElectronicsFactory;
@@ -159,6 +160,7 @@ public class SellerDashboardController implements SessionAware {
     private boolean usingDefaultPreset = true;
     private double lastWalletBalance = -1;
     private String editingAuctionId = null;
+    private Consumer<Boolean> themeListener;
 
     private final Map<String, String> categoryMap = new LinkedHashMap<>();
     private final Map<String, Long> durationMap = new LinkedHashMap<>();
@@ -189,7 +191,8 @@ public class SellerDashboardController implements SessionAware {
         BidXAnimations.applyButtonJuice(btnSubmitRequest);
         BidXAnimations.attachButtonGlowPulse(btnSubmitRequest);
         ThemeManager.syncToggleButton(btnThemeToggle);
-        ThemeManager.addListener(dark -> ThemeManager.syncToggleButton(btnThemeToggle));
+        themeListener = dark -> ThemeManager.syncToggleButton(btnThemeToggle);
+        ThemeManager.addListener(themeListener);
 
         if (sellerWalletHubSlot != null) {
             walletPanel = new BidXWalletPanel(true, this::submitSellerDeposit, this::submitSellerWithdraw);
@@ -779,9 +782,15 @@ public class SellerDashboardController implements SessionAware {
         }
         updateSpecFieldLabels();
 
-        if (txtSpec1 != null) txtSpec1.clear();
-        if (txtSpec2 != null) txtSpec2.clear();
-        if (txtSpec3 != null) txtSpec3.clear();
+        if (txtSpec1 != null) {
+            txtSpec1.clear();
+        }
+        if (txtSpec2 != null) {
+            txtSpec2.clear();
+        }
+        if (txtSpec3 != null) {
+            txtSpec3.clear();
+        }
         if (d.itemSpecs() != null && !d.itemSpecs().isBlank()) {
             String[] specParts = d.itemSpecs().split(";;");
             TextField[] specFields = {txtSpec1, txtSpec2, txtSpec3};
@@ -1009,6 +1018,9 @@ public class SellerDashboardController implements SessionAware {
 
     @Override
     public void detachSession() {
+        if (themeListener != null) {
+            ThemeManager.removeListener(themeListener);
+        }
         if (this.clientSession != null && this.clientSession.getClient() != null && listener != null) {
             this.clientSession.getClient().removeListener(listener);
         }

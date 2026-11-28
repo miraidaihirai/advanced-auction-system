@@ -49,36 +49,64 @@ public class ProductDetailsController {
      */
     public void initData(Item product) {
         this.currentItem = product;
-        if (product == null) return;
+        if (product == null) {
+            return;
+        }
 
         if (imgDetails != null) {
             ProductImageService.loadIntoImageView(imgDetails, "ITEM-" + product.getId(), product.getName(), product.getImagePath(), 390, 130);
         }
 
         // Điền dữ liệu chung
-        if (lblProductName != null) lblProductName.setText(product.getName());
-        if (lblStartPrice != null) lblStartPrice.setText(String.format("%,d VNĐ", product.getPrice()));
-        if (lblId != null) lblId.setText(String.valueOf(product.getId()));
-        if (lblQuantity != null) lblQuantity.setText(String.valueOf(product.getQuantity()));
+        if (lblProductName != null) {
+            lblProductName.setText(product.getName());
+        }
+        if (lblStartPrice != null) {
+            lblStartPrice.setText(String.format("%,d VNĐ", product.getPrice()));
+        }
+        if (lblId != null) {
+            lblId.setText(String.valueOf(product.getId()));
+        }
+        if (lblQuantity != null) {
+            lblQuantity.setText(String.valueOf(product.getQuantity()));
+        }
 
         // Điền dữ liệu riêng và cập nhật hiển thị
         if (product instanceof Art) {
             Art art = (Art) product;
-            if (lblArtist != null) lblArtist.setText(art.getArtist());
-            if (lblMedium != null) lblMedium.setText(art.getMedium());
-            if (lblYearCreated != null) lblYearCreated.setText(String.valueOf(art.getYearCreated()));
+            if (lblArtist != null) {
+                lblArtist.setText(art.getArtist());
+            }
+            if (lblMedium != null) {
+                lblMedium.setText(art.getMedium());
+            }
+            if (lblYearCreated != null) {
+                lblYearCreated.setText(String.valueOf(art.getYearCreated()));
+            }
             updateFieldsByCategory("Đồ nghệ thuật");
         } else if (product instanceof Electronics) {
             Electronics elec = (Electronics) product;
-            if (lblBrand != null) lblBrand.setText(elec.getBrand());
-            if (lblModel != null) lblModel.setText(elec.getModel());
-            if (lblWarrantyPeriod != null) lblWarrantyPeriod.setText(elec.getWarrantyPeriod() + " tháng");
+            if (lblBrand != null) {
+                lblBrand.setText(elec.getBrand());
+            }
+            if (lblModel != null) {
+                lblModel.setText(elec.getModel());
+            }
+            if (lblWarrantyPeriod != null) {
+                lblWarrantyPeriod.setText(elec.getWarrantyPeriod() + " tháng");
+            }
             updateFieldsByCategory("Đồ điện");
         } else if (product instanceof Vehicle) {
             Vehicle vehicle = (Vehicle) product;
-            if (lblBrand != null) lblBrand.setText(vehicle.getMake());
-            if (lblModel != null) lblModel.setText(vehicle.getModel());
-            if (lblYear != null) lblYear.setText(String.valueOf(vehicle.getYear()));
+            if (lblBrand != null) {
+                lblBrand.setText(vehicle.getMake());
+            }
+            if (lblModel != null) {
+                lblModel.setText(vehicle.getModel());
+            }
+            if (lblYear != null) {
+                lblYear.setText(String.valueOf(vehicle.getYear()));
+            }
             updateFieldsByCategory("Phương tiện giao thông");
         }
     }
