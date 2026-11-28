@@ -151,8 +151,14 @@ public class AuctionManager {
         User winner = winnerId != null ? userMap.get(winnerId) : null;
         User seller = sellerId != null ? userMap.get(sellerId) : null;
 
+        boolean paymentCollected = true;
         if (winner != null && finalAmount > 0) {
-            winner.deductBalance(finalAmount);
+            paymentCollected = winner.deductBalance(finalAmount);
+            if (!paymentCollected) {
+                System.err.printf("[BidX Settlement] Winner [%s] has insufficient balance (%.2f < %.2f) for auction [%s]%n",
+                        winner.getId(), winner.getBalance(), finalAmount, auction.getId());
+                return false;
+            }
             walletTransactions.add(new WalletTransaction(
                     "WTX-" + System.currentTimeMillis() + "-" + walletTxCounter.incrementAndGet(),
                     winner.getId(),
@@ -164,7 +170,7 @@ public class AuctionManager {
                     winner.getBalance()));
         }
 
-        if (seller != null && finalAmount > 0) {
+        if (paymentCollected && seller != null && finalAmount > 0) {
             seller.addBalance(finalAmount);
             walletTransactions.add(new WalletTransaction(
                     "WTX-" + System.currentTimeMillis() + "-" + walletTxCounter.incrementAndGet(),
@@ -596,22 +602,27 @@ public class AuctionManager {
             throw new AuctionClosedException("Auction not found: " + auctionId);
         }
 
-        double reserved = getReservedBalanceForBidder(bidderId, auctionId);
-        double available = Math.max(0.0, user.getBalance() - reserved);
-        if (available < amount) {
-            if (reserved > 0) {
+        boolean success;
+        // Đồng bộ trên từng user để chống TOCTOU / double-spend giữa nhiều phiên hoặc giữa BID và WITHDRAW.
+        // Thứ tự khóa cố định: User -> Auction.lock (Auction không bao giờ khóa User nên không thể Deadlock).
+        synchronized (user) {
+            double reserved = getReservedBalanceForBidder(bidderId, auctionId);
+            double available = Math.max(0.0, user.getBalance() - reserved);
+            if (available < amount) {
+                if (reserved > 0) {
+                    throw new InvalidBidException(String.format(
+                            "Số dư ví không đủ (hiện có %,.0f đ, đang tạm giữ %,.0f đ ở phiên khác) để đặt giá %,.0f đ. Vui lòng nạp thêm tiền!",
+                            user.getBalance(), reserved, amount));
+                }
                 throw new InvalidBidException(String.format(
-                        "Số dư ví không đủ (hiện có %,.0f đ, đang tạm giữ %,.0f đ ở phiên khác) để đặt giá %,.0f đ. Vui lòng nạp thêm tiền!",
-                        user.getBalance(), reserved, amount));
+                        "Số dư ví không đủ (hiện có %,.0f đ) để đặt giá %,.0f đ. Vui lòng nạp thêm tiền!",
+                        user.getBalance(), amount));
             }
-            throw new InvalidBidException(String.format(
-                    "Số dư ví không đủ (hiện có %,.0f đ) để đặt giá %,.0f đ. Vui lòng nạp thêm tiền!",
-                    user.getBalance(), amount));
-        }
 
-        String transactionId = "TX-" + System.currentTimeMillis() + "-" + txCounter.incrementAndGet();
-        BidTransaction tx = new BidTransaction(transactionId, auctionId, bidderId, amount);
-        boolean success = auction.placeBid(tx);
+            String transactionId = "TX-" + System.currentTimeMillis() + "-" + txCounter.incrementAndGet();
+            BidTransaction tx = new BidTransaction(transactionId, auctionId, bidderId, amount);
+            success = auction.placeBid(tx);
+        }
 
         if (success) {
             processAutoBids(auction);
@@ -638,19 +649,21 @@ public class AuctionManager {
         if (auction.getStatus() != Auction.Status.RUNNING) {
             throw new AuctionClosedException("Auction is not RUNNING");
         }
-        double reserved = getReservedBalanceForBidder(bidderId, auctionId);
-        double available = Math.max(0.0, user.getBalance() - reserved);
-        if (available < maxBid) {
-            throw new InvalidBidException(String.format(
-                    "Số dư ví không đủ (khả dụng %,.0f đ) để đặt trần Auto-Bid %,.0f đ!",
-                    available, maxBid));
-        }
-        double minStep = Math.max(auction.getStepPrice(), increment);
-        if (maxBid < auction.getCurrentPrice() + auction.getStepPrice() && !bidderId.equals(auction.getHighestBidderId())) {
-            throw new IllegalArgumentException("Max bid must be at least current price + step price");
-        }
+        synchronized (user) {
+            double reserved = getReservedBalanceForBidder(bidderId, auctionId);
+            double available = Math.max(0.0, user.getBalance() - reserved);
+            if (available < maxBid) {
+                throw new InvalidBidException(String.format(
+                        "Số dư ví không đủ (khả dụng %,.0f đ) để đặt trần Auto-Bid %,.0f đ!",
+                        available, maxBid));
+            }
+            double minStep = Math.max(auction.getStepPrice(), increment);
+            if (maxBid < auction.getCurrentPrice() + auction.getStepPrice() && !bidderId.equals(auction.getHighestBidderId())) {
+                throw new IllegalArgumentException("Max bid must be at least current price + step price");
+            }
 
-        auction.registerAutoBid(new AutoBidConfig(bidderId, maxBid, minStep));
+            auction.registerAutoBid(new AutoBidConfig(bidderId, maxBid, minStep));
+        }
         processAutoBids(auction);
         if (autoSave) {
             saveState();
@@ -699,17 +712,22 @@ public class AuctionManager {
                         : auction.getCurrentPrice() + Math.max(auction.getStepPrice(), candidate.getIncrement());
                 double bidAmount = Math.min(candidate.getMaxBid(), Math.max(minNext, desired));
                 User candidateUser = userMap.get(candidate.getBidderId());
-                double candidateReserved = getReservedBalanceForBidder(candidate.getBidderId(), auction.getId());
-                if (candidateUser == null || (candidateUser.getBalance() - candidateReserved) < bidAmount) {
+                if (candidateUser == null) {
                     continue;
                 }
-                String txId = "AUTO-TX-" + System.currentTimeMillis() + "-" + txCounter.incrementAndGet();
-                try {
-                    auction.placeBid(new BidTransaction(txId, auction.getId(), candidate.getBidderId(), bidAmount));
-                    placedAny = true;
-                    break;
-                } catch (Exception ignored) {
-                    break;
+                synchronized (candidateUser) {
+                    double candidateReserved = getReservedBalanceForBidder(candidate.getBidderId(), auction.getId());
+                    if ((candidateUser.getBalance() - candidateReserved) < bidAmount) {
+                        continue;
+                    }
+                    String txId = "AUTO-TX-" + System.currentTimeMillis() + "-" + txCounter.incrementAndGet();
+                    try {
+                        auction.placeBid(new BidTransaction(txId, auction.getId(), candidate.getBidderId(), bidAmount));
+                        placedAny = true;
+                        break;
+                    } catch (Exception ignored) {
+                        break;
+                    }
                 }
             }
 
@@ -872,10 +890,31 @@ public class AuctionManager {
                 this.userMap.put(user.getId(), user);
             }
             for (Auction auction : snapshot.getAuctions()) {
-                this.auctionMap.put(auction.getId(), auction);
+                Auction previous = this.auctionMap.put(auction.getId(), auction);
+                if (previous != null && previous != auction) {
+                    previous.cancelTimer();
+                }
+                for (AuctionObserver observer : globalObservers) {
+                    auction.addObserver(observer);
+                }
+                syncCounterFromId(auction.getId(), "AUC-", auctionRequestCounter);
+                for (BidTransaction tx : auction.getBidHistory()) {
+                    syncTrailingCounter(tx.getId(), txCounter);
+                }
             }
             this.walletTransactions.clear();
             this.walletTransactions.addAll(snapshot.getWalletTransactions());
+            for (WalletTransaction wtx : this.walletTransactions) {
+                syncTrailingCounter(wtx.getId(), walletTxCounter);
+            }
+            // Quyết toán cho các phiên RUNNING đã hết giờ trong lúc server tạm dừng
+            for (Auction auction : snapshot.getAuctions()) {
+                if (auction.getStatus() == Auction.Status.FINISHED
+                        && auction.getHighestBidderId() != null
+                        && !auction.isPayoutSettled()) {
+                    settleAuctionFunds(auction);
+                }
+            }
 
             System.out.printf("[AuctionManager] Successfully restored state (%d users, %d auctions, %d txs) from: %s%n",
                     snapshot.getUsers().size(), snapshot.getAuctions().size(),
@@ -884,6 +923,34 @@ public class AuctionManager {
         } catch (Exception e) {
             System.err.printf("[AuctionManager] Error restoring state from %s: %s%n", file.getPath(), e.getMessage());
             return false;
+        }
+    }
+
+    private static void syncCounterFromId(String id, String prefix, AtomicLong counter) {
+        if (id == null || !id.startsWith(prefix)) {
+            return;
+        }
+        try {
+            long num = Long.parseLong(id.substring(prefix.length()));
+            counter.accumulateAndGet(num, Math::max);
+        } catch (NumberFormatException ignored) {
+            // Non-numeric custom IDs (e.g. AUC-UUID) do not affect sequential counter
+        }
+    }
+
+    private static void syncTrailingCounter(String id, AtomicLong counter) {
+        if (id == null) {
+            return;
+        }
+        int lastDash = id.lastIndexOf('-');
+        if (lastDash < 0 || lastDash >= id.length() - 1) {
+            return;
+        }
+        try {
+            long num = Long.parseLong(id.substring(lastDash + 1));
+            counter.accumulateAndGet(num, Math::max);
+        } catch (NumberFormatException ignored) {
+            // Non-numeric suffix
         }
     }
 

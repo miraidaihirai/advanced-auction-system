@@ -121,18 +121,25 @@ public class FileStorageService {
         }
 
         File tempFile = new File(targetFile.getAbsolutePath() + ".tmp");
-        try (ObjectOutputStream oos = new ObjectOutputStream(
-                new BufferedOutputStream(new FileOutputStream(tempFile)))) {
-            oos.writeObject(object);
-            oos.flush();
-        }
-
-        Path source = tempFile.toPath();
-        Path target = targetFile.toPath();
         try {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+            try (ObjectOutputStream oos = new ObjectOutputStream(
+                    new BufferedOutputStream(new FileOutputStream(tempFile)))) {
+                oos.writeObject(object);
+                oos.flush();
+            }
+
+            Path source = tempFile.toPath();
+            Path target = targetFile.toPath();
+            try {
+                Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException | RuntimeException e) {
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+            throw e;
         }
     }
 

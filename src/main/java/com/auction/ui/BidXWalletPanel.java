@@ -156,7 +156,7 @@ public class BidXWalletPanel extends HBox {
         HBox statsRow = new HBox(10);
         statsRow.getChildren().addAll(
                 buildMiniStatCard(sellerStyle ? "TỔNG THU / NẠP" : "TỔNG NẠP", lblStatIn, "text-accent-emerald"),
-                buildMiniStatCard("TỔNG RÚT", lblStatOut, "text-accent-crimson"),
+                buildMiniStatCard(sellerStyle ? "TỔNG RÚT" : "TỔNG CHI / RÚT", lblStatOut, "text-accent-crimson"),
                 buildMiniStatCard("GIAO DỊCH", lblStatCount, "text-primary"));
 
         // Bank Guarantee Info Strip
@@ -647,9 +647,11 @@ public class BidXWalletPanel extends HBox {
         if (transactions != null) {
             count = transactions.size();
             for (WalletTxDTO tx : transactions) {
-                if ("TOP_UP".equalsIgnoreCase(tx.type()) || "PAYOUT_RECEIVED".equalsIgnoreCase(tx.type())) {
+                if ("TOP_UP".equalsIgnoreCase(tx.type()) || "PAYOUT_RECEIVED".equalsIgnoreCase(tx.type())
+                        || "REFUND".equalsIgnoreCase(tx.type())) {
                     totalIn += Math.abs(tx.amount());
-                } else if ("WITHDRAW".equalsIgnoreCase(tx.type())) {
+                } else if ("WITHDRAW".equalsIgnoreCase(tx.type())
+                        || "AUCTION_PAYMENT".equalsIgnoreCase(tx.type())) {
                     totalOut += Math.abs(tx.amount());
                 }
             }

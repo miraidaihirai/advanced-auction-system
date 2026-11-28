@@ -322,11 +322,11 @@ public class AuctionClient {
                         }
                     } else if (line.startsWith(AuctionProtocol.NOTIFY_WINNER_PREFIX)) {
                         // NOTIFY WINNER <auctionId> <finalPrice> <itemId>
-                        String[] parts = line.split("\\s+");
+                        String[] parts = line.split("\\s+", 5);
                         if (parts.length >= 5) {
                             String auctionId = parts[2];
                             double finalPrice = Double.parseDouble(parts[3].replace(',', '.'));
-                            String itemId = line.substring(line.indexOf(parts[4]));
+                            String itemId = parts[4];
                             for (AuctionEventListener l : listeners) {
                                 try {
                                     l.onWinnerNotification(auctionId, finalPrice, itemId);
@@ -336,12 +336,12 @@ public class AuctionClient {
                         }
                     } else if (line.startsWith(AuctionProtocol.NOTIFY_SELLER_PREFIX)) {
                         // NOTIFY SELLER <auctionId> <finalPrice> <winnerId> <itemId>
-                        String[] parts = line.split("\\s+");
+                        String[] parts = line.split("\\s+", 6);
                         if (parts.length >= 6) {
                             String auctionId = parts[2];
                             double finalPrice = Double.parseDouble(parts[3].replace(',', '.'));
                             String winnerId = parts[4];
-                            String itemId = line.substring(line.indexOf(parts[5]));
+                            String itemId = parts[5];
                             for (AuctionEventListener l : listeners) {
                                 try {
                                     l.onSellerNotification(auctionId, finalPrice, winnerId, itemId);
@@ -481,7 +481,8 @@ public class AuctionClient {
         if (!connected || out == null) {
             throw new IllegalStateException("Client is not connected to server");
         }
-        out.println(command);
+        String sanitizedCommand = command != null ? command.replace("\r", " ").replace("\n", " ") : "";
+        out.println(sanitizedCommand);
     }
 
     public void login(String userId, String password) {

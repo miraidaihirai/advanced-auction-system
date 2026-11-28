@@ -209,6 +209,9 @@ public class ClientHandler implements Runnable, AuctionObserver {
 
         User user = AuctionManager.getInstance().authenticate(userId, password);
         if (user != null) {
+            if (this.currentUser != null && !this.currentUser.getId().equals(user.getId())) {
+                clearSubscriptions();
+            }
             this.currentUser = user;
             sendMessage(AuctionProtocol.formatSuccess(AuctionProtocol.CMD_LOGIN,
                     user.getId() + " " + user.getName()));
@@ -221,7 +224,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
     private void handleRegister(String[] parts) {
         if (parts.length < 5) {
             sendMessage(
-                    AuctionProtocol.formatError("Usage: REGISTER <userId> <name> <password> <BIDDER|SELLER|ADMIN>"));
+                    AuctionProtocol.formatError("Usage: REGISTER <userId> <name> <password> <BIDDER|SELLER>"));
             return;
         }
         String userId = parts[1];
@@ -229,23 +232,39 @@ public class ClientHandler implements Runnable, AuctionObserver {
         String password = parts[3];
         String role = parts[4].toUpperCase();
 
+        if ("ADMIN".equals(role)) {
+            sendMessage(AuctionProtocol.formatError("Admin accounts cannot be self-registered"));
+            return;
+        }
+
         User newUser;
         if ("SELLER".equals(role)) {
             newUser = new Seller(userId, name, password);
-        } else if ("ADMIN".equals(role)) {
-            newUser = new Admin(userId, name, password);
         } else {
             newUser = new Bidder(userId, name, password);
         }
 
         try {
             AuctionManager.getInstance().registerUser(newUser);
+            if (this.currentUser != null && !this.currentUser.getId().equals(newUser.getId())) {
+                clearSubscriptions();
+            }
             this.currentUser = newUser;
             sendMessage(AuctionProtocol.formatSuccess(AuctionProtocol.CMD_REGISTER, userId));
             System.out.printf("[ClientHandler] Registered new user: %s (%s)%n", userId, role);
         } catch (IllegalArgumentException e) {
             sendMessage(AuctionProtocol.formatError(e.getMessage()));
         }
+    }
+
+    private void clearSubscriptions() {
+        for (String auctionId : subscribedAuctions) {
+            Auction auction = AuctionManager.getInstance().getAuction(auctionId);
+            if (auction != null) {
+                auction.removeObserver(this);
+            }
+        }
+        subscribedAuctions.clear();
     }
 
     private void handleList() {
@@ -368,6 +387,14 @@ public class ClientHandler implements Runnable, AuctionObserver {
         if (auction == null) {
             sendMessage(AuctionProtocol.formatError("Auction not found: " + auctionId));
             return;
+        }
+        if (currentUser != null) {
+            boolean isAdmin = currentUser instanceof Admin;
+            boolean isOwnerSeller = currentUser instanceof Seller && currentUser.getId().equals(auction.getSellerId());
+            if (!isAdmin && !isOwnerSeller) {
+                sendMessage(AuctionProtocol.formatError("Only the Seller owner or Admin can start this auction"));
+                return;
+            }
         }
 
         try {

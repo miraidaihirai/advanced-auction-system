@@ -117,18 +117,18 @@ public class TransactionStorageService {
                     continue;
                 }
 
-                String[] parts = line.split(",", -1);
-                if (parts.length < 5) {
+                List<String> parsed = parseCsvLine(line);
+                if (parsed.size() < 5) {
                     System.err.printf("[TransactionStorageService] Skipping malformed line %d: %s%n", lineNum, line);
                     continue;
                 }
 
                 try {
-                    String id = parts[0].trim();
-                    String auctionId = parts[1].trim();
-                    String bidderId = parts[2].trim();
-                    double amount = Double.parseDouble(parts[3].trim());
-                    LocalDateTime timestamp = LocalDateTime.parse(parts[4].trim());
+                    String id = parsed.get(0).trim();
+                    String auctionId = parsed.get(1).trim();
+                    String bidderId = parsed.get(2).trim();
+                    double amount = Double.parseDouble(parsed.get(3).trim());
+                    LocalDateTime timestamp = LocalDateTime.parse(parsed.get(4).trim());
 
                     BidTransaction tx = new BidTransaction(id, auctionId, bidderId, amount);
                     tx.setTimestamp(timestamp);
@@ -189,6 +189,38 @@ public class TransactionStorageService {
         return transactions.stream()
                 .filter(tx -> tx != null)
                 .max(Comparator.comparingDouble(BidTransaction::getAmount));
+    }
+
+    private List<String> parseCsvLine(String line) {
+        List<String> fields = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (inQuotes) {
+                if (c == '"') {
+                    if (i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                        current.append('"');
+                        i++;
+                    } else {
+                        inQuotes = false;
+                    }
+                } else {
+                    current.append(c);
+                }
+            } else {
+                if (c == '"') {
+                    inQuotes = true;
+                } else if (c == ',') {
+                    fields.add(current.toString());
+                    current.setLength(0);
+                } else {
+                    current.append(c);
+                }
+            }
+        }
+        fields.add(current.toString());
+        return fields;
     }
 
     private String escapeCsv(String value) {

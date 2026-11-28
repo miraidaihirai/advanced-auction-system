@@ -39,6 +39,7 @@ public class ViewManager {
     private static VBox toastLayer;
 
     private static final Map<String, ViewEntry> cache = new HashMap<>();
+    private static String currentViewName;
 
     public static void Initialize(Scene scene) {
         Initialize(scene, null);
@@ -179,6 +180,15 @@ public class ViewManager {
         }
 
         try {
+            if (currentViewName != null && !currentViewName.equals(fxmlName)) {
+                ViewEntry prev = cache.get(currentViewName);
+                if (prev != null && prev.controller instanceof SessionAware prevAware) {
+                    try {
+                        prevAware.onViewHidden();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
             ViewEntry entry = cache.get(fxmlName);
 
             if (entry == null) {
@@ -209,6 +219,7 @@ public class ViewManager {
             }
 
             viewLayer.getChildren().setAll(entry.root);
+            currentViewName = fxmlName;
             BidXAnimations.fadeSlideIn(entry.root, 0, 12);
 
         } catch (Exception e) {

@@ -50,7 +50,6 @@ public abstract class User implements Serializable {
             this.balance -= amount;
             return true;
         }
-        this.balance = 0.0;
         return false;
     }
 

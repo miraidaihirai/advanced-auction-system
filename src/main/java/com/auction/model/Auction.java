@@ -9,6 +9,7 @@ import com.auction.observer.AuctionSubject;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -343,8 +344,17 @@ public class Auction implements AuctionSubject, Serializable {
     public boolean placeBid(BidTransaction bid) {
         lock.lock();
         try {
+            if (bid == null || bid.getBidderId() == null || bid.getBidderId().isBlank()) {
+                throw new InvalidBidException("Bid transaction and bidder ID must not be empty");
+            }
             if (status != Status.RUNNING) {
                 throw new AuctionClosedException("Auction [" + id + "] is not accepting bids (status: " + status + ")");
+            }
+            if (endTimeMillis > 0 && System.currentTimeMillis() > endTimeMillis) {
+                throw new AuctionClosedException("Auction [" + id + "] has already expired");
+            }
+            if (sellerId != null && sellerId.equals(bid.getBidderId())) {
+                throw new InvalidBidException("Seller cannot place a bid on their own auction");
             }
 
             if (!Double.isFinite(bid.getAmount()) || bid.getAmount() <= 0) {
@@ -707,6 +717,19 @@ public class Auction implements AuctionSubject, Serializable {
                 return Collections.emptyList();
             }
             return Collections.unmodifiableList(new ArrayList<>(chatHistory));
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Tuần tự hóa an toàn đa luồng: giữ khóa lock trong quá trình ghi để tránh
+     * ConcurrentModificationException khi luồng khác đồng thời đặt giá hoặc gửi chat.
+     */
+    private void writeObject(ObjectOutputStream out) throws IOException {
+        lock.lock();
+        try {
+            out.defaultWriteObject();
         } finally {
             lock.unlock();
         }

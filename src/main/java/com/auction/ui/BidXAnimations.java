@@ -359,6 +359,18 @@ public final class BidXAnimations {
         double hostW = hostPane.getWidth() > 0 ? hostPane.getWidth() : 620;
         double hostH = hostPane.getHeight() > 0 ? hostPane.getHeight() : 300;
 
+        String safeHex = "#FF8C2B";
+        if (accentHex != null && accentHex.trim().matches("^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3}|[0-9a-fA-F]{8})$")) {
+            safeHex = accentHex.trim();
+        }
+        Color accentColor;
+        try {
+            accentColor = Color.web(safeHex);
+        } catch (IllegalArgumentException e) {
+            safeHex = "#FF8C2B";
+            accentColor = Color.web(safeHex);
+        }
+
         Label pill = new Label(text);
         pill.setMouseTransparent(true);
         pill.setManaged(false);
@@ -369,10 +381,10 @@ public final class BidXAnimations {
                 + "-fx-font-weight: bold;"
                 + "-fx-padding: 6 13 6 13;"
                 + "-fx-background-radius: 20;"
-                + "-fx-border-color: " + accentHex + ";"
+                + "-fx-border-color: " + safeHex + ";"
                 + "-fx-border-width: 1.4;"
                 + "-fx-border-radius: 20;");
-        pill.setEffect(new DropShadow(16, Color.web(accentHex)));
+        pill.setEffect(new DropShadow(16, accentColor));
 
         double startX = hostW * (0.28 + RNG.nextDouble() * 0.44);
         double startY = hostH - 42;
