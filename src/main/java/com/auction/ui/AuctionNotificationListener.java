@@ -9,8 +9,7 @@ import com.auction.session.ClientSession;
 import network.AuctionClient;
 
 /**
- * Bộ lắng nghe sự kiện realtime toàn cục cho BidX (Observer Pattern qua Socket).
- * Hiển thị Glassmorphism Toast mượt mà và đồng bộ lại số dư ví khi có thay đổi.
+ * Lắng nghe sự kiện realtime toàn cục từ Server để hiện thông báo toast và đồng bộ lại số dư ví.
  */
 public class AuctionNotificationListener implements AuctionClient.AuctionEventListener {
 
@@ -18,7 +17,7 @@ public class AuctionNotificationListener implements AuctionClient.AuctionEventLi
 
     @Override
     public void onBidUpdate(String auctionId, double newPrice, String bidderId, String itemId) {
-        // Cập nhật giá realtime đã được hiển thị sinh động ngay trong phòng & thẻ sản phẩm.
+        // Giá mới đã được cập nhật trực tiếp trong phòng đấu giá và thẻ sản phẩm.
     }
 
     @Override

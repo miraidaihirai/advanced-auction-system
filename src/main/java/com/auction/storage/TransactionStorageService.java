@@ -23,9 +23,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Module chuyên trách lưu trữ, quản lý và truy xuất lịch sử giao dịch đấu giá (Data Persistence).
- * Áp dụng nguyên tắc Single Responsibility (SRP): Tách biệt logic quản lý lịch sử giao dịch.
- * Hỗ trợ lưu trữ dạng nhị phân (Serialization) và định dạng bảng tính CSV (phục vụ đối soát, kiểm toán).
+ * Lưu, đọc, xuất/nhập CSV và thống kê lịch sử giao dịch đặt giá.
  */
 public class TransactionStorageService {
 
@@ -42,22 +40,21 @@ public class TransactionStorageService {
     }
 
     /**
-     * Lưu trữ danh sách giao dịch ra tệp tin nhị phân bằng Java Serialization.
+     * Lưu danh sách giao dịch ra file nhị phân.
      */
     public void saveTransactions(Collection<BidTransaction> transactions, File file) throws IOException {
         fileStorageService.saveTransactions(transactions, file);
     }
 
     /**
-     * Nạp danh sách giao dịch từ tệp tin nhị phân.
+     * Nạp danh sách giao dịch từ file nhị phân.
      */
     public List<BidTransaction> loadTransactions(File file) throws IOException, ClassNotFoundException {
         return fileStorageService.loadTransactions(file);
     }
 
     /**
-     * Xuất toàn bộ lịch sử giao dịch ra tệp tin CSV chuẩn UTF-8.
-     * Số thực Amount được định dạng theo Locale.US (dấu chấm thập phân) để tương thích chuẩn CSV.
+     * Xuất danh sách giao dịch ra file CSV (UTF-8). Dùng Locale.US để số thập phân luôn dùng dấu chấm.
      */
     public void exportToCsv(Collection<BidTransaction> transactions, File file) throws IOException {
         if (file == null) {
@@ -94,7 +91,7 @@ public class TransactionStorageService {
     }
 
     /**
-     * Đọc và nhập lại danh sách giao dịch từ tệp tin CSV.
+     * Đọc danh sách giao dịch từ file CSV.
      */
     public List<BidTransaction> importFromCsv(File file) throws IOException {
         if (file == null || !file.exists()) {
@@ -143,7 +140,7 @@ public class TransactionStorageService {
     }
 
     /**
-     * Lọc danh sách giao dịch theo phiên đấu giá chỉ định.
+     * Lọc giao dịch theo mã phiên đấu giá.
      */
     public List<BidTransaction> filterByAuction(Collection<BidTransaction> transactions, String auctionId) {
         if (transactions == null || auctionId == null) {
@@ -155,7 +152,7 @@ public class TransactionStorageService {
     }
 
     /**
-     * Lọc danh sách giao dịch theo người đặt giá (Bidder) chỉ định.
+     * Lọc giao dịch theo mã người đặt giá (Bidder).
      */
     public List<BidTransaction> filterByBidder(Collection<BidTransaction> transactions, String bidderId) {
         if (transactions == null || bidderId == null) {
@@ -167,7 +164,7 @@ public class TransactionStorageService {
     }
 
     /**
-     * Tính tổng giá trị giao dịch (Tổng tiền đặt giá).
+     * Tính tổng giá trị tất cả các lượt đặt giá.
      */
     public double calculateTotalVolume(Collection<BidTransaction> transactions) {
         if (transactions == null) {
@@ -180,7 +177,7 @@ public class TransactionStorageService {
     }
 
     /**
-     * Tìm giao dịch có mức giá đặt cao nhất trong tập dữ liệu.
+     * Tìm giao dịch có mức giá cao nhất.
      */
     public Optional<BidTransaction> findHighestTransaction(Collection<BidTransaction> transactions) {
         if (transactions == null || transactions.isEmpty()) {

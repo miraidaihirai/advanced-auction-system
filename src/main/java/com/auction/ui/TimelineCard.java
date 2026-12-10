@@ -11,7 +11,6 @@ import javafx.util.Duration;
 public class TimelineCard {
     private Timeline countdownTimeLine;
 
-    //Bắt đầu đếm ngược và tự động cập nhật thời gian
     public void startCountdown(LocalDateTime endTime, Label lblTime){
         stop();
 
@@ -23,7 +22,6 @@ public class TimelineCard {
         
         update(endTime, lblTime);
     }
-    //update thời gian
     private void update(LocalDateTime endTime, Label lblTime){
         LocalDateTime now = LocalDateTime.now();
         long hours = ChronoUnit.HOURS.between(now, endTime);
@@ -39,7 +37,6 @@ public class TimelineCard {
             lblTime.setText(timeFormatted);
         }
     }
-    //Hàm stop sau khi phiên hết hạn
     public void stop(){
         if(countdownTimeLine != null){
             countdownTimeLine.stop();

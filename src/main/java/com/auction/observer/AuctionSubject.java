@@ -3,7 +3,7 @@ package com.auction.observer;
 import com.auction.model.BidTransaction;
 
 /**
- * Interface Subject trong Observer Pattern.
+ * Quản lý danh sách đối tượng theo dõi và gửi thông báo khi phiên có lượt đặt mới.
  */
 public interface AuctionSubject {
     void addObserver(AuctionObserver observer);

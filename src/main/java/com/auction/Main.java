@@ -22,9 +22,7 @@ public class Main {
         System.out.println(" ONLINE AUCTION SYSTEM - SOLID & CONCURRENCY DEMO ");
         System.out.println("==================================================");
 
-        // -----------------------------------------------------------------
-        // 1. Kiem tra Singleton Pattern
-        // -----------------------------------------------------------------
+        // 1. Kiểm tra AuctionManager chỉ dùng chung một instance duy nhất
         System.out.println("\n--- [1] Checking Singleton: AuctionManager ---");
         AuctionManager manager1 = AuctionManager.getInstance();
         AuctionManager manager2 = AuctionManager.getInstance();
@@ -33,13 +31,9 @@ public class Main {
         System.out.printf("Instance 2: %s%n", manager2);
         System.out.printf("=> Same instance (Singleton): %s%n", isSameInstance ? "SUCCESS" : "FAILED");
 
-        // -----------------------------------------------------------------
-        // 2. SOLID + Observer Pattern: Tu dong ban thong bao khi co bid moi
-        // -----------------------------------------------------------------
+        // 2. Demo luồng đấu giá cơ bản và thông báo khi có lượt đặt mới
         System.out.println("\n--- [2] SOLID & Observer Pattern: Tu dong ban thong bao khi co bid ---");
 
-        // Khoi tao Seller va cac Bidders (ke thua User - LSP, implement AuctionObserver
-        // - ISP/DIP)
         Seller alice = new Seller("SELLER-01", "Alice", "password123");
         Bidder bob = new Bidder("BIDDER-01", "Bob", "password123");
         Bidder charlie = new Bidder("BIDDER-02", "Charlie", "password123");
@@ -48,21 +42,18 @@ public class Main {
         manager1.registerUser(charlie);
         manager1.registerUser(david);
 
-        // Tao san pham Item (ke thua Item)
         ItemFactory laptopFactory = new ElectronicsFactory("Laptop", 101, 10_000_000, 1, "Dell", "XPS 15", 24);
         Item laptop = laptopFactory.createItem();
 
-        // Tao phien dau gia AUC-001
         Auction auction1 = new Auction("AUC-001", laptop, alice.getId(), 10_000_000.0, 500_000.0);
         manager1.addAuction(auction1);
 
-        // Dang ky Observers theo doi phien dau gia
+        // Đăng ký người nhận thông báo cho phiên đấu giá
         auction1.addObserver(alice);
         auction1.addObserver(bob);
         auction1.addObserver(charlie);
         auction1.addObserver(david);
 
-        // Dat gia khi chua mo phien -> Bi tu choi
         System.out.println("\n>> Test: Dat gia khi phien chua mo:");
         try {
             manager1.placeBid("AUC-001", bob.getId(), "password123", 10_000_000.0);
@@ -70,15 +61,13 @@ public class Main {
             System.out.println(e.getMessage());
         }
 
-        // Mo phien dau gia
         System.out.println("\n>> Mo phien AUC-001:");
         auction1.startAuction();
 
-        // Bob dat gia khoi diem hop le (10,000,000) -> Observers nhan thong bao
         System.out.println("\n>> Bob dat gia 10,000,000:");
         manager1.placeBid("AUC-001", bob.getId(), "password123", 10_000_000.0);
 
-        // Charlie dat gia khong du buoc gia (+500,000 -> can >= 10,500,000) -> That bai
+        // Đặt giá thiếu bước giá tối thiểu (+500,000 -> cần >= 10,500,000)
         System.out.println("\n>> Charlie dat gia thieu buoc gia (10,200,000):");
         try {
             manager1.placeBid("AUC-001", charlie.getId(), "password123", 10_200_000.0);
@@ -86,22 +75,16 @@ public class Main {
             System.out.println(e.getMessage());
         }
 
-        // Charlie dat gia hop le 11,000,000 -> Tu dong ban thong bao cho Alice, Bob,
-        // David
         System.out.println("\n>> Charlie dat gia hop le (11,000,000):");
         manager1.placeBid("AUC-001", charlie.getId(), "password123", 11_000_000.0);
 
-        // David tra gia 12,500,000 -> Tu dong ban thong bao
         System.out.println("\n>> David dat gia cao hon (12,500,000):");
         manager1.placeBid("AUC-001", david.getId(), "password123", 12_500_000.0);
 
-        // Dong phien dau gia AUC-001 -> Tu dong ban thong bao ket qua cho moi nguoi
         System.out.println("\n>> Dong phien AUC-001:");
         auction1.closeAuction();
 
-        // -----------------------------------------------------------------
-        // 3. Concurrency: Kiem tra dau gia dong thoi bang ReentrantLock
-        // -----------------------------------------------------------------
+        // 3. Test nhiều luồng đặt giá cùng một lúc
         System.out.println("\n--------------------------------------------------");
         System.out.println("--- [3] Concurrency Test: placeBid() voi ReentrantLock ---");
         System.out.println("--------------------------------------------------");
@@ -130,7 +113,7 @@ public class Main {
             executor.submit(() -> {
                 readyLatch.countDown();
                 try {
-                    // Cho tieng sung phat lenh de tat ca thread gui request cung thoi diem
+                    // Chờ tất cả luồng sẵn sàng rồi mới đồng loạt gửi lệnh đặt giá
                     startGun.await();
                     boolean result = manager1.placeBid("AUC-RACE", bidderId, "password123", bidAmount);
                     if (result) {

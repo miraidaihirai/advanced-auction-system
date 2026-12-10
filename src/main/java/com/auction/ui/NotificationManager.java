@@ -23,8 +23,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 /**
- * Hệ thống thông báo Toast nổi dạng Glassmorphism với hoạt ảnh trượt mượt mà cho BidX.
- * Thay thế hộp thoại Alert mặc định cứng nhắc của hệ điều hành.
+ * Hiển thị thông báo dạng toast nổi góc màn hình thay cho hộp thoại Alert mặc định.
  */
 public final class NotificationManager {
 

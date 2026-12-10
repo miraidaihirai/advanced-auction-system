@@ -3,8 +3,7 @@ package com.auction.model;
 import com.auction.observer.AuctionObserver;
 
 /**
- * Quản trị viên hệ thống (Admin).
- * Kế thừa User (LSP), implement AuctionObserver (ISP, OCP, DIP) để giám sát các phiên đấu giá.
+ * Tài khoản quản trị viên, có thể theo dõi biến động của các phiên đấu giá.
  */
 public class Admin extends User implements AuctionObserver {
     private static final long serialVersionUID = 1L;

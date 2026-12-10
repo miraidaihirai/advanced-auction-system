@@ -4,24 +4,25 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * Bản ghi giao dịch ví tiền (nhận tiền bán đấu giá về ví Seller, thanh toán của Bidder, nạp tiền).
+ * Bản ghi giao dịch ví tiền (nhận tiền bán đấu giá về ví Seller, thanh toán của
+ * Bidder, nạp tiền).
  */
 public class WalletTransaction implements Serializable {
     private static final long serialVersionUID = 1L;
 
     public enum Type {
-        PAYOUT_RECEIVED,
-        AUCTION_PAYMENT,
-        TOP_UP,
-        WITHDRAW,
-        REFUND
+        PAYOUT_RECEIVED, // cộng vào ví Seller
+        AUCTION_PAYMENT, // trừ từ ví Bidder
+        TOP_UP, // nạp tiền vào ví
+        WITHDRAW, // rút tiền từ ví về ngân hàng
+        REFUND // hoàn tiền
     }
 
     private final String id;
     private final String userId;
     private final String counterpartyId;
     private final String auctionId;
-    private final String itemName;
+    private final String itemName; // mô tả giao dịch (vd "Nạp tiền vào ví...")
     private final Type type;
     private final double amount;
     private final double balanceAfter;

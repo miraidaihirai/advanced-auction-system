@@ -26,10 +26,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Socket Multi-threaded Server cho hệ thống đấu giá trực tuyến.
- * - Lắng nghe kết nối từ các Client và cấp phát mỗi Client một Thread riêng (ClientHandler).
- * - Quản lý vòng đời Server và danh sách Client kết nối đồng thời.
- * - Tự động nạp và lưu trữ dữ liệu (Serialization / Deserialization) tránh mất dữ liệu khi khởi động lại server.
+ * Server Socket đa luồng: nhận kết nối từ Client (mỗi Client chạy trên 1
+ * ClientHandler riêng),
+ * đồng bộ thông báo phiên đấu giá và tự động nạp/lưu dữ liệu ra file.
  */
 public class AuctionServer implements AuctionObserver {
 
@@ -60,7 +59,7 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Khởi động server (đồng bộ - lặp accept kết nối).
+     * Khởi động server và chặn luồng hiện tại để chờ kết nối từ Client.
      */
     public void start() throws IOException {
         synchronized (this) {
@@ -94,7 +93,7 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Khởi động server bất đồng bộ (chạy trên thread riêng, hữu ích cho testing / nhúng).
+     * Khởi động server trên luồng nền (dùng khi nhúng hoặc chạy test).
      */
     public void startAsync() {
         Thread serverThread = new Thread(() -> {
@@ -129,7 +128,6 @@ public class AuctionServer implements AuctionObserver {
             manager.saveState();
         }
 
-        // Đóng server socket
         if (serverSocket != null && !serverSocket.isClosed()) {
             try {
                 serverSocket.close();
@@ -137,7 +135,7 @@ public class AuctionServer implements AuctionObserver {
             }
         }
 
-        // Đóng toàn bộ ClientHandlers (snapshot để tránh ConcurrentModification)
+        // Copy danh sách trước khi đóng để tránh lỗi sửa tập hợp trong lúc duyệt
         for (ClientHandler client : new java.util.ArrayList<>(activeClients)) {
             client.close();
         }
@@ -178,7 +176,6 @@ public class AuctionServer implements AuctionObserver {
 
     @Override
     public void onNewBid(Auction auction, BidTransaction bid) {
-        // Có thể bổ sung logging giám sát cấp Server nếu cần
     }
 
     @Override
@@ -194,8 +191,8 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Bắn thông báo riêng đến Seller và Winner khi phiên đóng nếu họ đang kết nối socket
-     * nhưng chưa kịp / không trực tiếp JOIN phòng đấu giá.
+     * Gửi thông báo kết thúc phiên cho người bán và người thắng nếu họ đang online
+     * nhưng không mở phòng đó.
      */
     public void notifyAuctionFinished(Auction auction) {
         if (auction == null) {
@@ -224,7 +221,8 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Bắn thông báo riêng tới Seller và Winner khi phiên hoàn tất thanh toán (PAID).
+     * Gửi thông báo đã thanh toán cho người bán và người thắng nếu họ chưa mở phòng
+     * đó.
      */
     public void notifyAuctionPaid(Auction auction) {
         if (auction == null) {
@@ -263,7 +261,7 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Broadcast bản tin tới toàn bộ Client đang kết nối.
+     * Gửi bản tin tới toàn bộ Client đang kết nối.
      */
     public void broadcastToAll(String message) {
         for (ClientHandler client : activeClients) {
@@ -272,8 +270,8 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Khởi tạo dữ liệu hệ thống: Ưu tiên nạp dữ liệu đã lưu từ file (Deserialization).
-     * Nếu chưa có dữ liệu lưu trữ, khởi tạo dữ liệu mẫu và lưu lại thành file ban đầu.
+     * Nạp dữ liệu đã lưu từ file; nếu chưa có thì tạo dữ liệu mẫu và lưu xuống
+     * file.
      */
     public static void initData() {
         initData(DEFAULT_DATA_FILE);
@@ -286,10 +284,12 @@ public class AuctionServer implements AuctionObserver {
             "AUC-016", "Thương hiệu: Rolex Geneva;;Chất liệu: Vàng nguyên khối 18K & Cerachrom;;Năm sản xuất: 2024",
             "AUC-017", "Thương hiệu: Audemars Piguet;;Chất liệu: Thép không gỉ Satin & Sapphire;;Năm sản xuất: 2023",
             "AUC-020", "Thương hiệu: Hermès Paris;;Chất liệu: Da cá sấu Niloticus & Khóa vàng 18K;;Năm sản xuất: 2023",
-            "AUC-021", "Thương hiệu: Maison Royale Paris;;Chất liệu: Pha lê Baccarat & Trầm hương tự nhiên;;Năm sản xuất: 2024",
-            "AUC-022", "Thương hiệu: GIA Certified Atelier;;Chất liệu: Kim cương 3.5ct D-VVS1 & Platinum PT950;;Năm sản xuất: 2024",
-            "AUC-024", "Thương hiệu: Chivas Brothers Scotland;;Chất liệu: Pha lê thủ công & Thùng gỗ sồi Sherry;;Năm sản xuất: 1995"
-    );
+            "AUC-021",
+            "Thương hiệu: Maison Royale Paris;;Chất liệu: Pha lê Baccarat & Trầm hương tự nhiên;;Năm sản xuất: 2024",
+            "AUC-022",
+            "Thương hiệu: GIA Certified Atelier;;Chất liệu: Kim cương 3.5ct D-VVS1 & Platinum PT950;;Năm sản xuất: 2024",
+            "AUC-024",
+            "Thương hiệu: Chivas Brothers Scotland;;Chất liệu: Pha lê thủ công & Thùng gỗ sồi Sherry;;Năm sản xuất: 1995");
 
     private static Item createSampleItem(String auctionId) {
         if (auctionId == null) {
@@ -319,9 +319,11 @@ public class AuctionServer implements AuctionObserver {
             case "AUC-002" -> new ArtFactory("Bình Sứ Thanh Hoa Thế Kỷ 19", 2, 15_300_000, 1,
                     "Lò gốm Cảnh Đức Trấn", "Gốm sứ men lam vẽ vàng kim", 1885).createItem();
             case "AUC-006" -> new ArtFactory("Tranh Sơn Dầu Hoàng Hôn Biển", 6, 22_000_000, 1,
-                    "Họa sĩ Nguyễn Gia Trí (Phỏng tác cổ điển)", "Sơn dầu trên toan, khung gỗ dát vàng", 1974).createItem();
+                    "Họa sĩ Nguyễn Gia Trí (Phỏng tác cổ điển)", "Sơn dầu trên toan, khung gỗ dát vàng", 1974)
+                    .createItem();
             case "AUC-018" -> new ArtFactory("Tượng Đồng Mạ Vàng Khổng Tước Khai Phú", 18, 54_000_000, 1,
-                    "Nghệ nhân đúc đồng Hoàng Gia", "Đồng cổ đúc liền khối, dát vàng 24K & Đá cẩm thạch", 1998).createItem();
+                    "Nghệ nhân đúc đồng Hoàng Gia", "Đồng cổ đúc liền khối, dát vàng 24K & Đá cẩm thạch", 1998)
+                    .createItem();
             case "AUC-019" -> new ArtFactory("Đàn Grand Piano Steinway & Sons Model D", 19, 240_000_000, 1,
                     "Steinway & Sons Hamburg", "Gỗ vân sam Sitka & Sơn mài Ebony", 2019).createItem();
             case "AUC-023" -> new ArtFactory("Bộ Cờ Vua Hoàng Gia Đá Cẩm Thạch Ý", 23, 34_000_000, 1,
@@ -360,7 +362,8 @@ public class AuctionServer implements AuctionObserver {
         if (loaded && (!manager.getAllUsers().isEmpty() || !manager.getAllAuctions().isEmpty())) {
             if (backfillSampleItemMetadata(manager)) {
                 manager.saveState(dataFilePath);
-                System.out.println("[AuctionServer] Backfilled missing Item & itemSpecs metadata on persisted sample auctions.");
+                System.out.println(
+                        "[AuctionServer] Backfilled missing Item & itemSpecs metadata on persisted sample auctions.");
             }
             System.out.printf("[AuctionServer] Restored persistent data: %d users, %d auctions from %s%n",
                     manager.getAllUsers().size(), manager.getAllAuctions().size(), dataFilePath);
@@ -372,7 +375,7 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Khởi tạo dữ liệu mẫu nếu AuctionManager đang trống.
+     * Khởi tạo dữ liệu mẫu nếu hệ thống chưa có phiên đấu giá nào.
      */
     public static void initSampleData() {
         AuctionManager manager = AuctionManager.getInstance();
@@ -393,7 +396,8 @@ public class AuctionServer implements AuctionObserver {
         manager.registerUser(admin);
 
         // ================= ĐỒ ĐIỆN TỬ (ELECTRONICS) =================
-        // 1. Laptop Dell XPS 15 (giữ nguyên AUC-001, start=10M, step=500k cho AuctionServerPersistenceTest)
+        // 1. Laptop Dell XPS 15 (giữ nguyên AUC-001, start=10M, step=500k cho
+        // AuctionServerPersistenceTest)
         addRunningSample(manager, "AUC-001", "Laptop Dell XPS 15 OLED", tuanDai.getId(),
                 10_000_000, 500_000, "ELECTRONICS", "item_laptop_xps", 45,
                 "Ultrabook vỏ nhôm CNC cao cấp, màn hình OLED 3.5K cảm ứng, RAM 32GB, SSD 1TB, bảo hành chính hãng 24 tháng.",
@@ -556,7 +560,8 @@ public class AuctionServer implements AuctionObserver {
         pending2.setItem(createSampleItem("AUC-009"));
         manager.addAuction(pending2);
 
-        System.out.println("[BidX Server] Sample luxury auctions (22 live + 2 pending approvals) and 4 team members initialized.");
+        System.out.println(
+                "[BidX Server] Sample luxury auctions (22 live + 2 pending approvals) and 4 team members initialized.");
     }
 
     private static void addRunningSample(
@@ -608,4 +613,3 @@ public class AuctionServer implements AuctionObserver {
         }
     }
 }
-

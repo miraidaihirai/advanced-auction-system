@@ -11,8 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Đối tượng gói dữ liệu (Snapshot) chứa toàn bộ tài khoản người dùng, phiên đấu giá và lịch sử giao dịch.
- * Hỗ trợ Serialization / Deserialization để lưu trữ và phục hồi toàn vẹn hệ thống.
+ * Bản chụp toàn bộ dữ liệu hệ thống (tài khoản, phiên đấu giá, giao dịch) để lưu và khôi phục từ file.
  */
 public class AuctionDataSnapshot implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -18,10 +18,8 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 /**
- * Trình chiếu Video Quảng Cáo Motion-Graphics 60 FPS trực tiếp cho BidX (dùng trên Login & Register).
- * Hiệu ứng Ken Burns trên ảnh studio thật + sóng cực quang neon đa sắc + lưới cyber 3D
- * + tia sáng lăng kính + đường giá realtime sống động + thẻ bid bay nổi bật.
- * Click vào khung video để chuyển nhanh sang cảnh tiếp theo!
+ * Khung trình chiếu giới thiệu sản phẩm trên màn hình Đăng nhập / Đăng ký (vẽ bằng Canvas).
+ * Click vào khung để chuyển nhanh sang cảnh tiếp theo.
  */
 public class BidXPromoShowcase extends StackPane {
 

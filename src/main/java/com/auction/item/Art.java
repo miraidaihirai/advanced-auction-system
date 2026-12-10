@@ -14,7 +14,6 @@ public class Art extends Item {
         this.yearCreated = yearCreated;
     }
 
-    // Getters and setters for Art specific attributes
     public String getArtist() {
         return artist;
     }

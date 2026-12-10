@@ -28,12 +28,10 @@ import com.auction.exceptions.AuctionClosedException;
 import com.auction.exceptions.InvalidBidException;
 
 /**
- * Đại diện cho một phiên đấu giá.
- * - Triển khai AuctionSubject (Observer Pattern) để phát thông báo khi có bid mới.
- * - Triển khai Serializable để hỗ trợ lưu trữ dữ liệu phiên ra file.
- * - Sử dụng ReentrantLock để kiểm soát đồng thời (Concurrency), tránh Lost Update / Race Condition.
- * - Hỗ trợ quy trình kiểm duyệt Seller -> Admin (OPEN -> RUNNING / CANCELED),
- *   Anti-Sniping và cấu hình Auto-Bidding.
+ * Đại diện cho một phiên đấu giá: quản lý trạng thái, thời gian, đặt giá an
+ * toàn đa luồng,
+ * chống đặt giá phút chót (anti-sniping), tự động đặt giá và thông báo cho
+ * người theo dõi.
  */
 public class Auction implements AuctionSubject, Serializable {
     private static final long serialVersionUID = 1L;
@@ -42,7 +40,8 @@ public class Auction implements AuctionSubject, Serializable {
         OPEN, RUNNING, FINISHED, PAID, CANCELED
     }
 
-    private static final Duration DEFAULT_DURATION = Duration.ofMinutes(1);
+    private static final Duration DEFAULT_DURATION = Duration.ofMinutes(1); // thời lượng chạy mặc định của 1 phiên đấu
+                                                                            // giá (1 phút).
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "auction-timeout");
         thread.setDaemon(true);
@@ -60,33 +59,32 @@ public class Auction implements AuctionSubject, Serializable {
     private final List<BidTransaction> bidHistory;
     private long endTimeMillis;
 
-    // Metadata cho BidX & quy trình Seller -> Admin -> Payout
+    // Thông tin mô tả sản phẩm và trạng thái duyệt / thanh toán
     private Item item;
     private String category = "COLLECTIBLE";
-    private String description = "";
-    private String itemSpecs = "";
-    private String imageKey = "";
-    private long requestedDurationSeconds = 300;
-    private String rejectionReason = "";
+    private String description = ""; // danh mục sản phẩm
+    private String itemSpecs = ""; // chuỗi thông số kỹ thuật (vd "Thương hiệu: Dell; Model: XPS 15...").
+    private String imageKey = ""; // mã ảnh mẫu hoặc đường dẫn ảnh do Seller tải lên
+    private long requestedDurationSeconds = 300; // thời lượng phiên đấu giá mà Seller yêu cầu
+    private String rejectionReason = ""; // lý do từ chối nếu Admin không duyệt phòng
     private boolean payoutSettled = false;
 
-    // Anti-Sniping (tự động gia hạn khi có bid ở giây cuối)
+    // Tự động gia hạn nếu có người đặt giá ở những giây cuối
     private boolean antiSnipingEnabled = false;
     private long antiSnipingThresholdSeconds = 30;
     private long antiSnipingExtensionSeconds = 30;
     private int antiSnipingExtensionsCount = 0;
 
-    // Auto-Bidding configs theo bidderId
+    // Cấu hình tự động đặt giá theo mã người mua
     private Map<String, AutoBidConfig> autoBids = new ConcurrentHashMap<>();
 
-    // Lịch sử tin nhắn thảo luận trong phòng đấu giá (lưu bền vững qua đăng xuất / restart)
+    // Lưu lịch sử chat trong phòng đấu giá
     private List<ChatMessage> chatHistory = new ArrayList<>();
 
-    // Concurrency control: ReentrantLock (fair lock đảm bảo FIFO cho các lượt bid)
+    // Fair lock giúp các lượt đặt giá đồng thời được xử lý theo đúng thứ tự đến
     private transient ReentrantLock lock = new ReentrantLock(true);
     private transient ScheduledFuture<?> finishTask;
 
-    // Observer list: CopyOnWriteArrayList bảo đảm thread-safe khi thêm/xóa/duyệt thông báo
     private transient List<AuctionObserver> observers = new CopyOnWriteArrayList<>();
 
     public Auction(String id, String itemId, String sellerId, double startPrice, double stepPrice) {
@@ -180,7 +178,8 @@ public class Auction implements AuctionSubject, Serializable {
                 throw new IllegalStateException("Only an OPEN auction can be rejected");
             }
             this.status = Status.CANCELED;
-            this.rejectionReason = (reason != null && !reason.isBlank()) ? reason.trim() : "Không đạt tiêu chuẩn kiểm duyệt";
+            this.rejectionReason = (reason != null && !reason.isBlank()) ? reason.trim()
+                    : "Không đạt tiêu chuẩn kiểm duyệt";
             System.out.printf("[Auction %s] Rejected/Canceled by Admin. Reason: %s%n", id, rejectionReason);
         } finally {
             lock.unlock();
@@ -321,9 +320,8 @@ public class Auction implements AuctionSubject, Serializable {
         }
     }
 
-    /*
-     * Hủy bỏ tác vụ đếm ngược kết thúc phiên (nếu đang chạy), dùng khi reset/dọn
-     * dẹp phiên.
+    /**
+     * Hủy timer đếm ngược kết thúc phiên (dùng khi reset hoặc dọn dẹp).
      */
     public void cancelTimer() {
         lock.lock();
@@ -336,10 +334,9 @@ public class Auction implements AuctionSubject, Serializable {
         }
     }
 
-    /*
-     * Xử lý đặt giá đồng thời (Concurrency) bằng ReentrantLock.
-     * Tránh Lost Update và Race Condition khi nhiều thread đặt giá cùng một thời
-     * điểm.
+    /**
+     * Đặt giá mới vào phiên. Dùng lock để tránh xung đột khi nhiều người đặt cùng
+     * lúc.
      */
     public boolean placeBid(BidTransaction bid) {
         lock.lock();
@@ -361,8 +358,8 @@ public class Auction implements AuctionSubject, Serializable {
                 throw new InvalidBidException("Bid amount must be a positive finite number");
             }
 
-            // Lượt đầu tiên chỉ cần >= startPrice, các lượt sau cần >= currentPrice +
-            // stepPrice
+            // Lượt đầu chỉ cần >= giá khởi điểm, các lượt sau phải >= giá hiện tại + bước
+            // giá
             double minRequired = (bidHistory.isEmpty()) ? startPrice : (currentPrice + stepPrice);
             if (bid.getAmount() < minRequired) {
                 throw new InvalidBidException(String.format(
@@ -375,7 +372,7 @@ public class Auction implements AuctionSubject, Serializable {
             System.out.printf("[Success] %s placed bid %.2f for auction [%s]%n",
                     bid.getBidderId(), bid.getAmount(), id);
 
-            // Anti-Sniping: nếu đặt giá trong X giây cuối -> tự động gia hạn thêm Y giây
+            // Nếu đặt giá sát giờ đóng thì gia hạn thêm thời gian và đặt lại timer
             if (antiSnipingEnabled && endTimeMillis > 0) {
                 long now = System.currentTimeMillis();
                 long remainingMs = endTimeMillis - now;
@@ -393,7 +390,6 @@ public class Auction implements AuctionSubject, Serializable {
                 }
             }
 
-            // Tự động bắn thông báo cho toàn bộ Observers
             notifyObservers(bid);
             return true;
         } finally {
@@ -623,7 +619,8 @@ public class Auction implements AuctionSubject, Serializable {
     }
 
     /**
-     * Đánh dấu đã chuyển tiền về ví Seller đúng một lần duy nhất (idempotent, thread-safe).
+     * Đánh dấu đã trả tiền về ví người bán. Chỉ trả về true đúng một lần để tránh
+     * cộng tiền trùng.
      */
     public boolean claimPayoutSettlement() {
         lock.lock();
@@ -723,8 +720,8 @@ public class Auction implements AuctionSubject, Serializable {
     }
 
     /**
-     * Tuần tự hóa an toàn đa luồng: giữ khóa lock trong quá trình ghi để tránh
-     * ConcurrentModificationException khi luồng khác đồng thời đặt giá hoặc gửi chat.
+     * Giữ lock khi ghi file để tránh lỗi nếu có luồng khác đang đặt giá hoặc gửi
+     * chat.
      */
     private void writeObject(ObjectOutputStream out) throws IOException {
         lock.lock();
@@ -736,9 +733,8 @@ public class Auction implements AuctionSubject, Serializable {
     }
 
     /**
-     * Khôi phục các trường transient sau khi Deserialization từ file.
-     * Đảm bảo ReentrantLock và danh sách Observers được khởi tạo mới an toàn.
-     * Tự động xử lý thời gian còn lại của phiên RUNNING nếu có.
+     * Khởi tạo lại lock, danh sách theo dõi và timer đếm ngược sau khi đọc dữ liệu
+     * từ file.
      */
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();

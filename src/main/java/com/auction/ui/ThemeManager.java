@@ -13,8 +13,7 @@ import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 /**
- * Quản lý chuyển đổi giao diện Dark Luxury <-> Light Ivory toàn hệ thống BidX
- * với hiệu ứng chuyển cảnh mềm mượt và tự động cập nhật mọi nút bấm đang mở.
+ * Quản lý chuyển đổi giao diện Sáng / Tối cho toàn ứng dụng và đồng bộ trạng thái các nút đổi theme.
  */
 public final class ThemeManager {
 

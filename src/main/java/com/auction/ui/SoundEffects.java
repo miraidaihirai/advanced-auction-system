@@ -5,9 +5,8 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 
 /**
- * Bộ tổng hợp âm thanh UI cao cấp thuần Java (không cần file mp3 ngoài).
- * Tạo tiếng chuông thủy tinh mềm mượt khi đặt giá, thắng phiên, duyệt phòng hoặc thả cảm xúc.
- * Tự động im lặng an toàn nếu máy không có thiết bị âm thanh hoặc người dùng bấm Tắt tiếng.
+ * Tạo hiệu ứng âm thanh UI bằng Java Sound (không cần file mp3).
+ * Tự động bỏ qua nếu máy không có thiết bị âm thanh hoặc người dùng tắt tiếng.
  */
 public final class SoundEffects {
 

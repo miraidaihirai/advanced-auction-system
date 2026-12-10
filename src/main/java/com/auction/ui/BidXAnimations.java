@@ -24,13 +24,8 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 /**
- * Bộ động cơ hiệu ứng hoạt ảnh GPU mượt mà cho BidX:
- * - Staggered entrance fade + slide
- * - Hover lift & neon rim glow cho product cards
- * - Price pop shockwave khi nhảy giá realtime
- * - Counting roll-up cho ví tiền & KPI
- * - Pháo giấy / ánh sáng chúc mừng (Confetti Burst) khi thắng phiên hoặc tiền chảy về ví Seller
- * - Ambient floating glow orbs cho màn hình Login/Register
+ * Tập hợp các hiệu ứng hoạt ảnh cho giao diện (vào màn hình, hover thẻ sản phẩm,
+ * nhảy giá, đếm số ví tiền, pháo giấy chúc mừng và reaction bay).
  */
 public final class BidXAnimations {
 

@@ -1015,7 +1015,7 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         ViewManager.returnToRoleHome();
     }
 
-    // ---------- Realtime Observer Callbacks ----------
+    // Xử lý sự kiện realtime từ Server
 
     @Override
     public void onBidUpdate(String auctionId, double newPrice, String bidderId, String itemId) {

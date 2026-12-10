@@ -30,18 +30,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Quản lý các phiên đấu giá trong toàn hệ thống.
- * Áp dụng Singleton Pattern đảm bảo chỉ có 1 bộ quản trị duy nhất.
- * Quản lý đồng thời bằng ConcurrentHashMap và AtomicLong sinh Transaction ID duy nhất.
- * Tích hợp Serialization / Deserialization và TransactionStorageService để lưu trữ và phục hồi trạng thái hệ thống.
+ * Trung tâm quản lý toàn bộ người dùng, phiên đấu giá, ví tiền và lưu/nạp dữ liệu (dùng chung 1 instance).
  */
 public class AuctionManager {
     public static final String DEFAULT_STORAGE_PATH = "data/auction_data.ser";
 
-    // 1. Biến static duy nhất của Singleton
     private static AuctionManager instance;
 
-    // Danh sách lưu trữ các phiên đấu giá theo ID (Thread-safe)
+    // Dữ liệu đang chạy trong bộ nhớ (thread-safe)
     private final Map<String, Auction> auctionMap;
     private final Map<String, User> userMap;
     private final List<AuctionObserver> globalObservers = new CopyOnWriteArrayList<>();
@@ -53,12 +49,11 @@ public class AuctionManager {
     private String storagePath = DEFAULT_STORAGE_PATH;
     private volatile boolean autoSave = false;
 
-    // Bộ đếm giao dịch thread-safe tránh trùng ID khi đặt giá đồng thời
+    // Bộ đếm tăng dần dùng để sinh mã giao dịch và mã phiên không bị trùng
     private static final AtomicLong txCounter = new AtomicLong(0);
     private static final AtomicLong walletTxCounter = new AtomicLong(0);
     private static final AtomicLong auctionRequestCounter = new AtomicLong(100);
 
-    // 2. Private constructor ngăn tạo đối tượng từ bên ngoài
     private AuctionManager() {
         this.auctionMap = new ConcurrentHashMap<>();
         this.userMap = new ConcurrentHashMap<>();
@@ -66,7 +61,6 @@ public class AuctionManager {
         this.transactionStorageService = new TransactionStorageService(this.storageService);
     }
 
-    // 3. Phương thức tĩnh truy cập instance duy nhất (Thread-safe)
     public static synchronized AuctionManager getInstance() {
         if (instance == null) {
             instance = new AuctionManager();
@@ -136,8 +130,8 @@ public class AuctionManager {
     }
 
     /**
-     * Thanh toán tự động sau khi phiên đấu giá thành công: tiền chảy từ người thắng (Bidder)
-     * về trực tiếp ví người bán (Seller). Đảm bảo idempotent (không bao giờ cộng trùng).
+     * Quyết toán sau khi phiên kết thúc: trừ tiền người thắng và cộng vào ví người bán.
+     * Chỉ chạy đúng một lần cho mỗi phiên để tránh cộng/trừ tiền trùng.
      */
     public synchronized boolean settleAuctionFunds(Auction auction) {
         if (auction == null || !auction.claimPayoutSettlement()) {
@@ -603,8 +597,8 @@ public class AuctionManager {
         }
 
         boolean success;
-        // Đồng bộ trên từng user để chống TOCTOU / double-spend giữa nhiều phiên hoặc giữa BID và WITHDRAW.
-        // Thứ tự khóa cố định: User -> Auction.lock (Auction không bao giờ khóa User nên không thể Deadlock).
+        // Khóa theo từng user để tránh tiêu trùng số dư giữa nhiều phiên hoặc giữa đặt giá và rút tiền.
+        // Luôn khóa User trước rồi mới khóa Auction để tránh deadlock.
         synchronized (user) {
             double reserved = getReservedBalanceForBidder(bidderId, auctionId);
             double available = Math.max(0.0, user.getBalance() - reserved);
@@ -678,8 +672,8 @@ public class AuctionManager {
     }
 
     /**
-     * Xử lý tự động trả giá bằng PriorityQueue khi có đối thủ vượt giá.
-     * Đảm bảo không vượt quá maxBid, ưu tiên người đăng ký sớm khi cùng maxBid, và chống vòng lặp vô hạn.
+     * Chạy vòng đặt giá tự động cho các người mua đã cài Auto-Bid.
+     * Ưu tiên người đặt trần cao hơn (bằng nhau thì ưu tiên đăng ký trước), giới hạn 100 lượt để tránh lặp vô hạn.
      */
     private void processAutoBids(Auction auction) {
         if (auction == null || auction.getStatus() != Auction.Status.RUNNING) {
@@ -738,11 +732,11 @@ public class AuctionManager {
     }
 
     // -------------------------------------------------------------------------
-    // Quản lý & truy vấn lịch sử giao dịch đấu giá (Transaction History)
+    // Lịch sử giao dịch đấu giá
     // -------------------------------------------------------------------------
 
     /**
-     * Lấy toàn bộ danh sách lịch sử giao dịch đặt giá từ tất cả các phiên đấu giá.
+     * Lấy toàn bộ lịch sử đặt giá của tất cả các phiên đấu giá.
      */
     public List<BidTransaction> getAllTransactions() {
         List<BidTransaction> all = new ArrayList<>();
@@ -753,7 +747,7 @@ public class AuctionManager {
     }
 
     /**
-     * Lấy danh sách lịch sử giao dịch đặt giá theo một phiên đấu giá cụ thể.
+     * Lấy lịch sử đặt giá của một phiên đấu giá cụ thể.
      */
     public List<BidTransaction> getTransactionsByAuction(String auctionId) {
         Auction auction = auctionMap.get(auctionId);
@@ -764,7 +758,7 @@ public class AuctionManager {
     }
 
     /**
-     * Lấy danh sách lịch sử giao dịch đặt giá theo người tham gia (Bidder).
+     * Lấy lịch sử đặt giá của một người mua (Bidder).
      */
     public List<BidTransaction> getTransactionsByBidder(String bidderId) {
         if (bidderId == null) {
@@ -782,39 +776,39 @@ public class AuctionManager {
     }
 
     /**
-     * Xuất toàn bộ lịch sử giao dịch ra tệp CSV.
+     * Xuất toàn bộ lịch sử giao dịch ra file CSV.
      */
     public void exportTransactionsToCsv(File file) throws IOException {
         transactionStorageService.exportToCsv(getAllTransactions(), file);
     }
 
     /**
-     * Xuất toàn bộ lịch sử giao dịch ra đường dẫn tệp CSV.
+     * Xuất toàn bộ lịch sử giao dịch ra đường dẫn file CSV.
      */
     public void exportTransactionsToCsv(String filePath) throws IOException {
         exportTransactionsToCsv(new File(filePath));
     }
 
     /**
-     * Xuất lịch sử giao dịch của một phiên đấu giá cụ thể ra tệp CSV.
+     * Xuất lịch sử giao dịch của một phiên đấu giá ra file CSV.
      */
     public void exportAuctionTransactionsToCsv(String auctionId, File file) throws IOException {
         transactionStorageService.exportToCsv(getTransactionsByAuction(auctionId), file);
     }
 
     /**
-     * Xuất lịch sử giao dịch của một phiên đấu giá cụ thể ra đường dẫn tệp CSV.
+     * Xuất lịch sử giao dịch của một phiên đấu giá ra đường dẫn file CSV.
      */
     public void exportAuctionTransactionsToCsv(String auctionId, String filePath) throws IOException {
         exportAuctionTransactionsToCsv(auctionId, new File(filePath));
     }
 
     // -------------------------------------------------------------------------
-    // Persistence & Snapshot
+    // Lưu và nạp trạng thái hệ thống
     // -------------------------------------------------------------------------
 
     /**
-     * Dọn sạch toàn bộ dữ liệu người dùng và phiên đấu giá trong bộ nhớ RAM, đồng thời hủy bỏ các timer đang chạy.
+     * Xóa sạch dữ liệu trong RAM và hủy các timer đang chạy.
      */
     public synchronized void clear() {
         for (Auction a : auctionMap.values()) {
@@ -828,21 +822,21 @@ public class AuctionManager {
     }
 
     /**
-     * Lưu trạng thái hệ thống ra tệp tin mặc định.
+     * Lưu trạng thái hệ thống ra file mặc định.
      */
     public synchronized void saveState() {
         saveState(new File(storagePath));
     }
 
     /**
-     * Lưu trạng thái hệ thống ra đường dẫn tệp chỉ định.
+     * Lưu trạng thái hệ thống ra đường dẫn file chỉ định.
      */
     public synchronized void saveState(String filePath) {
         saveState(new File(filePath));
     }
 
     /**
-     * Lưu trạng thái hệ thống (tất cả User, Auction và Transaction) ra file qua FileStorageService.
+     * Lưu toàn bộ tài khoản, phiên đấu giá và giao dịch ra file.
      */
     public synchronized void saveState(File file) {
         try {
@@ -858,22 +852,21 @@ public class AuctionManager {
     }
 
     /**
-     * Nạp trạng thái hệ thống từ tệp tin mặc định.
-     * @return true nếu đọc file thành công và nạp dữ liệu vào bộ nhớ, false nếu không tìm thấy file hoặc lỗi
+     * Nạp trạng thái hệ thống từ file mặc định.
      */
     public synchronized boolean loadState() {
         return loadState(new File(storagePath));
     }
 
     /**
-     * Nạp trạng thái hệ thống từ đường dẫn tệp chỉ định.
+     * Nạp trạng thái hệ thống từ đường dẫn file chỉ định.
      */
     public synchronized boolean loadState(String filePath) {
         return loadState(new File(filePath));
     }
 
     /**
-     * Nạp trạng thái hệ thống từ tệp tin chỉ định.
+     * Nạp dữ liệu từ file, đồng bộ lại bộ đếm ID và quyết toán các phiên đã hết giờ khi server tắt.
      */
     public synchronized boolean loadState(File file) {
         if (!storageService.exists(file)) {
@@ -934,7 +927,7 @@ public class AuctionManager {
             long num = Long.parseLong(id.substring(prefix.length()));
             counter.accumulateAndGet(num, Math::max);
         } catch (NumberFormatException ignored) {
-            // Non-numeric custom IDs (e.g. AUC-UUID) do not affect sequential counter
+            // Bỏ qua các ID đặt tay không phải dạng số (ví dụ AUC-UUID)
         }
     }
 
@@ -950,7 +943,7 @@ public class AuctionManager {
             long num = Long.parseLong(id.substring(lastDash + 1));
             counter.accumulateAndGet(num, Math::max);
         } catch (NumberFormatException ignored) {
-            // Non-numeric suffix
+            // Bỏ qua nếu hậu tố không phải số
         }
     }
 
