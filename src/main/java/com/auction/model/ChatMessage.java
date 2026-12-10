@@ -4,16 +4,17 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * Bản ghi tin nhắn thảo luận trực tiếp trong một phòng đấu giá (lưu bền vững theo phiên).
+ * Bản ghi tin nhắn thảo luận trực tiếp trong một phòng đấu giá (lưu bền vững
+ * theo phiên).
  */
 public class ChatMessage implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private final String auctionId;
-    private final String senderId;
-    private final String senderName;
-    private final String role;
-    private final String message;
+    private final String auctionId; // mã phòng đấu giá nơi gửi tin nhắn
+    private final String senderId; // mã tài khoản người gửi
+    private final String senderName; // tên hiển thị của người gửi.
+    private final String role; // vai trò người gửi (ADMIN, SELLER, BIDDER)
+    private final String message; // nội dung tin nhắn.
     private final LocalDateTime timestamp;
 
     public ChatMessage(String auctionId, String senderId, String senderName, String role, String message) {

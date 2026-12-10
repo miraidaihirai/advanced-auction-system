@@ -21,28 +21,27 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Dịch vụ đọc / ghi dữ liệu đối tượng ra tệp tin sử dụng Java Serialization.
- * Áp dụng nguyên lý Single Responsibility (SRP).
- * Cơ chế ghi tệp nguyên tử (Atomic Write qua file tạm .tmp) chống hỏng tệp khi mất nguồn đột ngột.
+ * Đọc/ghi dữ liệu đối tượng ra file nhị phân.
+ * Ghi qua file tạm (.tmp) rồi mới đổi tên để tránh hỏng file nếu ứng dụng tắt đột ngột.
  */
 public class FileStorageService {
 
     /**
-     * Lưu trữ toàn bộ snapshot (người dùng + phiên + lịch sử giao dịch) ra file.
+     * Lưu toàn bộ snapshot (người dùng, phiên đấu giá, giao dịch) ra file.
      */
     public void saveSnapshot(AuctionDataSnapshot snapshot, File file) throws IOException {
         writeObjectSafely(snapshot, file);
     }
 
     /**
-     * Tải snapshot (người dùng + phiên + lịch sử giao dịch) từ file.
+     * Nạp snapshot từ file.
      */
     public AuctionDataSnapshot loadSnapshot(File file) throws IOException, ClassNotFoundException {
         return readObjectSafely(file, AuctionDataSnapshot.class);
     }
 
     /**
-     * Lưu trữ danh sách tài khoản người dùng riêng lẻ ra file.
+     * Lưu danh sách tài khoản người dùng ra file.
      */
     public void saveUsers(Collection<User> users, File file) throws IOException {
         List<User> list = (users != null) ? new ArrayList<>(users) : new ArrayList<>();
@@ -50,7 +49,7 @@ public class FileStorageService {
     }
 
     /**
-     * Tải danh sách tài khoản người dùng từ file.
+     * Nạp danh sách tài khoản người dùng từ file.
      */
     @SuppressWarnings("unchecked")
     public List<User> loadUsers(File file) throws IOException, ClassNotFoundException {
@@ -58,7 +57,7 @@ public class FileStorageService {
     }
 
     /**
-     * Lưu trữ danh sách phiên đấu giá riêng lẻ ra file.
+     * Lưu danh sách phiên đấu giá ra file.
      */
     public void saveAuctions(Collection<Auction> auctions, File file) throws IOException {
         List<Auction> list = (auctions != null) ? new ArrayList<>(auctions) : new ArrayList<>();
@@ -66,7 +65,7 @@ public class FileStorageService {
     }
 
     /**
-     * Tải danh sách phiên đấu giá từ file.
+     * Nạp danh sách phiên đấu giá từ file.
      */
     @SuppressWarnings("unchecked")
     public List<Auction> loadAuctions(File file) throws IOException, ClassNotFoundException {
@@ -74,7 +73,7 @@ public class FileStorageService {
     }
 
     /**
-     * Lưu trữ danh sách giao dịch đấu giá (BidTransaction) riêng lẻ ra file.
+     * Lưu danh sách giao dịch đặt giá ra file.
      */
     public void saveTransactions(Collection<BidTransaction> transactions, File file) throws IOException {
         List<BidTransaction> list = (transactions != null) ? new ArrayList<>(transactions) : new ArrayList<>();
@@ -82,7 +81,7 @@ public class FileStorageService {
     }
 
     /**
-     * Tải danh sách giao dịch đấu giá (BidTransaction) từ file.
+     * Nạp danh sách giao dịch đặt giá từ file.
      */
     @SuppressWarnings("unchecked")
     public List<BidTransaction> loadTransactions(File file) throws IOException, ClassNotFoundException {
@@ -90,14 +89,14 @@ public class FileStorageService {
     }
 
     /**
-     * Kiểm tra xem tệp dữ liệu có tồn tại và không rỗng hay không.
+     * Kiểm tra file dữ liệu có tồn tại và khác rỗng hay không.
      */
     public boolean exists(File file) {
         return file != null && file.exists() && file.isFile() && file.length() > 0;
     }
 
     /**
-     * Xóa tệp dữ liệu nếu cần dọn dẹp.
+     * Xóa file dữ liệu.
      */
     public boolean delete(File file) {
         if (file != null && file.exists()) {
@@ -107,8 +106,7 @@ public class FileStorageService {
     }
 
     /**
-     * Ghi đối tượng ra file an toàn: Ghi ra file .tmp trước, sau đó di chuyển nguyên tử
-     * để tránh làm rách file khi quá trình ghi bị ngắt đột ngột.
+     * Ghi ra file .tmp trước rồi di chuyển đè lên file đích để tránh hỏng dữ liệu giữa chừng.
      */
     private void writeObjectSafely(Object object, File targetFile) throws IOException {
         if (targetFile == null) {
@@ -144,7 +142,7 @@ public class FileStorageService {
     }
 
     /**
-     * Đọc đối tượng từ file với kiểm tra kiểu trả về an toàn.
+     * Đọc đối tượng từ file và kiểm tra đúng kiểu dữ liệu mong đợi.
      */
     private <T> T readObjectSafely(File file, Class<T> clazz) throws IOException, ClassNotFoundException {
         if (file == null || !file.exists()) {

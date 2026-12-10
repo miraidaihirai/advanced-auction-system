@@ -3,8 +3,7 @@ package com.auction.model;
 import com.auction.observer.AuctionObserver;
 
 /**
- * Seller in an auction.
- * Extends User (LSP), implements AuctionObserver (ISP, OCP, DIP).
+ * Người đăng bán sản phẩm và nhận thông báo khi phiên đấu giá có lượt đặt mới hoặc kết thúc.
  */
 public class Seller extends User implements AuctionObserver {
     private static final long serialVersionUID = 1L;

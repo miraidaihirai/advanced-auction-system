@@ -3,10 +3,8 @@ package com.auction.model;
 import java.io.Serializable;
 
 /**
- * Cấu hình Đấu giá tự động (Auto-Bidding) cho một Bidder trong một phiên đấu giá.
- * Implement Comparable để dùng với PriorityQueue:
- * - Giá tối đa (maxBid) cao hơn được ưu tiên cao hơn.
- * - Nếu cùng maxBid, người đăng ký trước (registeredAtNanos nhỏ hơn) được ưu tiên.
+ * Cấu hình tự động đặt giá của một người mua trong phiên.
+ * Thứ tự ưu tiên: ai đặt trần giá (maxBid) cao hơn xếp trước; bằng nhau thì ai đăng ký trước xếp trước.
  */
 public class AutoBidConfig implements Serializable, Comparable<AutoBidConfig> {
     private static final long serialVersionUID = 1L;

@@ -30,9 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Xử lý kết nối từ một Client trong luồng riêng biệt (Multi-threaded).
- * Đồng thời là một AuctionObserver: nhận thông báo từ Auction và broadcast
- * realtime qua Socket.
+ * Xử lý kết nối của từng Client trên một luồng riêng, đồng thời nhận sự kiện từ các phiên đấu giá để đẩy về Client.
  */
 public class ClientHandler implements Runnable, AuctionObserver {
 
@@ -921,8 +919,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
 
     /**
-     * Observer Pattern Callback: Tự động bắn thông báo realtime qua Socket khi có
-     * lượt bid mới.
+     * Đẩy thông báo có lượt đặt giá mới tới Client nếu đang theo dõi phiên này.
      */
     @Override
     public void onNewBid(Auction auction, BidTransaction bid) {
@@ -940,10 +937,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
 
     /**
-     * Observer Pattern Callback: Tự động bắn thông báo realtime khi phiên đấu giá
-     * kết thúc.
-     * Gửi thông báo riêng đến Seller và Winner, kèm thông báo phòng chung cho các
-     * client đang xem.
+     * Đẩy thông báo khi phiên kết thúc: gửi tin riêng cho người thắng/người bán và tin chung cho phòng.
      */
     @Override
     public void onAuctionClosed(Auction auction) {
@@ -982,8 +976,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
 
     /**
-     * Observer Pattern Callback: Tự động bắn thông báo khi phiên đã thanh toán
-     * (PAID).
+     * Đẩy thông báo khi phiên đã được thanh toán.
      */
     @Override
     public void onAuctionPaid(Auction auction) {
@@ -1002,7 +995,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
 
     /**
-     * Gửi bản tin tới Socket client đảm bảo thread-safe.
+     * Gửi bản tin tới Socket client (an toàn đa luồng).
      */
     public synchronized void sendMessage(String message) {
         if (out != null && !socket.isClosed()) {
@@ -1011,8 +1004,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
 
     /**
-     * Dọn dẹp tài nguyên khi client ngắt kết nối.
-     * Tự động gỡ đăng ký Observers, dọn Session trên Server và đóng Socket/Stream.
+     * Hủy theo dõi các phiên đã tham gia, gỡ khỏi Server và đóng Socket.
      */
     public void close() {
         if (!closed.compareAndSet(false, true)) {
@@ -1020,7 +1012,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
         running = false;
 
-        // Tự động hủy đăng ký observer tại tất cả các phiên client đã tham gia
+        // Hủy đăng ký theo dõi tại tất cả các phiên client đã tham gia
         for (String auctionId : subscribedAuctions) {
             Auction auction = AuctionManager.getInstance().getAuction(auctionId);
             if (auction != null) {

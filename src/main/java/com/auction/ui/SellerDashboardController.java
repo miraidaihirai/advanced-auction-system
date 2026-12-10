@@ -726,7 +726,7 @@ public class SellerDashboardController implements SessionAware {
         String s3 = txtSpec3 != null && txtSpec3.getText() != null ? txtSpec3.getText().trim() : "";
         int specYear = parsePositiveIntOrDefault(s3, "ELECTRONICS".equals(category) ? 24 : 2024);
 
-        // Áp dụng Factory Method Pattern để khởi tạo đúng đối tượng OOP theo danh mục
+        // Khởi tạo đối tượng sản phẩm tương ứng với danh mục đã chọn
         ItemFactory factory = switch (category) {
             case "ART" -> new ArtFactory(name, (int) (System.currentTimeMillis() % 100000),
                     (int) Math.min(startPrice, Integer.MAX_VALUE), 1,

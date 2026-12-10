@@ -9,17 +9,15 @@ import com.auction.model.WalletTransaction;
 import java.util.Locale;
 
 /**
- * Quy định giao thức bản tin (Protocol) trao đổi giữa Client và Server qua Socket.
- * Định dạng text-based dạng dòng: [COMMAND] [ARGS...]
- * Toàn bộ số thực sử dụng Locale.US (dấu chấm thập phân) để tránh lỗi format trên môi trường đa ngôn ngữ.
+ * Định nghĩa các lệnh và định dạng bản tin văn bản trao đổi giữa Client và Server qua Socket.
+ * Số thực luôn format theo Locale.US (dấu chấm thập phân) để tránh lệch định dạng giữa các máy.
  */
 public final class AuctionProtocol {
 
     private AuctionProtocol() {
-        // Prevent instantiation
     }
 
-    // Client -> Server Commands
+    // Lệnh cơ bản từ Client -> Server
     public static final String CMD_LOGIN = "LOGIN";
     public static final String CMD_REGISTER = "REGISTER";
     public static final String CMD_LIST = "LIST";
@@ -34,7 +32,7 @@ public final class AuctionProtocol {
     public static final String CMD_PAY = "PAY";
     public static final String CMD_HISTORY = "HISTORY";
 
-    // BidX Extended Commands (Role Workflow, Wallet, Auto-Bid, Rich Sync)
+    // Lệnh mở rộng cho luồng phân quyền, ví tiền, tự động đặt giá và chat
     public static final String CMD_PROFILE = "PROFILE";
     public static final String CMD_LIST_FULL = "LIST_FULL";
     public static final String CMD_REQUEST_AUCTION = "REQUEST_AUCTION";
@@ -51,12 +49,12 @@ public final class AuctionProtocol {
     public static final String CMD_CHAT = "CHAT";
     public static final String CMD_CHAT_HISTORY = "CHAT_HISTORY";
 
-    // Server -> Client Status Responses
+    // Phản hồi trạng thái từ Server -> Client
     public static final String RES_SUCCESS = "SUCCESS";
     public static final String RES_ERROR = "ERROR";
     public static final String RES_PONG = "PONG";
 
-    // Server -> Client Realtime Broadcast Notifications (Observer Pattern qua Socket)
+    // Thông báo realtime từ Server -> Client
     public static final String NOTIFY_BID_PREFIX = "NOTIFY BID";
     public static final String NOTIFY_CLOSED_PREFIX = "NOTIFY CLOSED";
     public static final String NOTIFY_WINNER_PREFIX = "NOTIFY WINNER";
@@ -181,42 +179,42 @@ public final class AuctionProtocol {
     }
 
     /**
-     * Tạo bản tin broadcast nhảy giá realtime tới các Client đang xem phiên.
+     * Tạo bản tin thông báo nhảy giá realtime tới các Client đang xem phiên.
      */
     public static String formatBidNotification(String auctionId, double newPrice, String bidderId, String itemId) {
         return String.format(Locale.US, "%s %s %.2f %s %s", NOTIFY_BID_PREFIX, auctionId, newPrice, bidderId, itemId);
     }
 
     /**
-     * Tạo bản tin broadcast đóng phiên đấu giá tới các Client.
+     * Tạo bản tin thông báo đóng phiên đấu giá tới các Client.
      */
     public static String formatClosedNotification(String auctionId, double finalPrice, String winnerId) {
         return String.format(Locale.US, "%s %s %.2f %s", NOTIFY_CLOSED_PREFIX, auctionId, finalPrice, winnerId);
     }
 
     /**
-     * Tạo bản tin thông báo riêng (Private Notification) cho Người thắng phiên (Winner).
+     * Tạo bản tin thông báo riêng cho người thắng phiên.
      */
     public static String formatWinnerNotification(String auctionId, double finalPrice, String itemId) {
         return String.format(Locale.US, "%s %s %.2f %s", NOTIFY_WINNER_PREFIX, auctionId, finalPrice, itemId);
     }
 
     /**
-     * Tạo bản tin thông báo riêng (Private Notification) cho Người bán (Seller) khi phiên kết thúc.
+     * Tạo bản tin thông báo riêng cho người bán khi phiên kết thúc.
      */
     public static String formatSellerNotification(String auctionId, double finalPrice, String winnerId, String itemId) {
         return String.format(Locale.US, "%s %s %.2f %s %s", NOTIFY_SELLER_PREFIX, auctionId, finalPrice, winnerId, itemId);
     }
 
     /**
-     * Tạo bản tin thông báo khi phiên đã được thanh toán (PAID).
+     * Tạo bản tin thông báo khi phiên đã thanh toán.
      */
     public static String formatPaidNotification(String auctionId, double finalPrice, String winnerId) {
         return String.format(Locale.US, "%s %s %.2f %s", NOTIFY_PAID_PREFIX, auctionId, finalPrice, winnerId);
     }
 
     /**
-     * Tạo bản tin định dạng một bản ghi lịch sử đặt giá.
+     * Định dạng một dòng lịch sử đặt giá.
      */
     public static String formatTransactionRecord(BidTransaction tx) {
         if (tx == null) {

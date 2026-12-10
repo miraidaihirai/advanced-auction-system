@@ -14,10 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import com.auction.model.BidTransaction;
 
 /**
- * Socket Client kết nối tới AuctionServer.
- * - Gửi các bản tin yêu cầu (Login, Register, Join, Bid, Leave).
- * - Nhận và lắng nghe các thông báo realtime từ Server (Observer Pattern qua
- * Socket).
+ * Kết nối Socket phía Client tới AuctionServer: gửi lệnh thao tác và lắng nghe thông báo realtime.
  */
 public class AuctionClient {
 
@@ -283,17 +280,12 @@ public class AuctionClient {
                         }
                     }
                 }
-                // AUCTIONS_BIGINS tạo bộ đệm mới
-                // AUCTION gọi parseAuctionLine() để chuyển String[] thành AuctionSummary
-                // AUCTIONS_END tạo danh sách bất biến bằng List.copyOf() rồi gửi cho listener
-                // Cuối cùng reset bộ đệm về null để kết thúc nhận dữ liệu
-
-                // Parse realtime broadcast notifications
+                // Xử lý các thông báo realtime từ Server
                 try {
                     if (line.startsWith(AuctionProtocol.NOTIFY_BID_PREFIX)) {
-                        // NOTIFY BID <auctionId> <newPrice> <bidderId> <itemId>
+                        // Định dạng: NOTIFY BID <auctionId> <newPrice> <bidderId> <itemId>
+                        // Giới hạn tách 6 phần để giữ nguyên tên sản phẩm có dấu cách
                         String[] parts = line.split("\\s+", 6);
-                        // Tách giới hạn còn 6 thành phần để lấy cả tên những sản phẩm có dấu cách
                         if (parts.length >= 6) {
                             String auctionId = parts[2];
                             double newPrice = Double.parseDouble(parts[3].replace(',', '.'));
@@ -429,8 +421,8 @@ public class AuctionClient {
         if (parts.length < 7 || !parts[0].equals("AUCTION")) {
             throw new IllegalArgumentException("Sai định dạng AUCTION");
         }
-        // E.g AUCTION AUC-001 Laptop Dell XPS 15 25000000.00 500000.00 BIDDER-01 ACTIVE
-        // Tránh sản phẩm có dấu cách ở giữa
+        // Định dạng: AUCTION <id> <tên sản phẩm...> <giá hiện tại> <bước giá> <người dẫn đầu> <trạng thái>
+        // Đếm ngược 4 trường cuối để lấy trọn tên sản phẩm có chứa dấu cách
         int currentPriceIndex = parts.length - 4;
 
         String auctionId = parts[1];
@@ -472,11 +464,6 @@ public class AuctionClient {
         }
     }
 
-    // Khi sever đóng kết nối hoặc mạng bị gián đoạn, vòng lặp nhận dữ liệu sẽ kết
-    // thúc
-    // finally sẽ luôn thực thi, nếu còn connected, tức kết thúc bất ngờ
-    // Client gọi onDisconnected cho tất cả listener vag disconnect() để giải phóng
-    // Socket
     public synchronized void sendRaw(String command) {
         if (!connected || out == null) {
             throw new IllegalStateException("Client is not connected to server");

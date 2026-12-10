@@ -18,7 +18,6 @@ public abstract class Item implements Serializable {
         this.quantity = quantity;
     }
 
-    // Getters and setters
     public String getName() {
         return name;
     }

@@ -9,4 +9,3 @@ public record AuctionSummary(
     String status
 ) {
 }
-// Record chỉ lưu trữ dữ liệu không cần thay đổi sau khi khởi tạo
