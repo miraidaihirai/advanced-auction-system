@@ -1,6 +1,7 @@
 package network;
 
 import com.auction.item.Item;
+import com.auction.item.Vehicle;
 import com.auction.item.factory.ArtFactory;
 import com.auction.item.factory.ElectronicsFactory;
 import com.auction.item.factory.VehicleFactory;
@@ -17,8 +18,11 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -353,6 +357,34 @@ public class AuctionServer implements AuctionObserver {
         return changed;
     }
 
+    /**
+     * Chọn ngẫu nhiên 2-3 phiên danh mục VEHICLES đã kết thúc (FINISHED/PAID) đưa về trạng thái OPEN chờ Admin duyệt.
+     */
+    static int reopenRandomDemoVehicles(AuctionManager manager) {
+        return reopenRandomDemoVehicles(manager, new Random());
+    }
+
+    static int reopenRandomDemoVehicles(AuctionManager manager, Random random) {
+        List<Auction> endedVehicles = new ArrayList<>();
+        for (Auction auction : manager.getAllAuctions()) {
+            boolean isVehicle = "VEHICLES".equalsIgnoreCase(auction.getCategory())
+                    || auction.getItem() instanceof Vehicle;
+            Auction.Status status = auction.getStatus();
+            if (isVehicle && (status == Auction.Status.FINISHED || status == Auction.Status.PAID)) {
+                endedVehicles.add(auction);
+            }
+        }
+        if (endedVehicles.isEmpty()) {
+            return 0;
+        }
+        Collections.shuffle(endedVehicles, random);
+        int count = Math.min(endedVehicles.size(), 2 + random.nextInt(2));
+        for (int i = 0; i < count; i++) {
+            endedVehicles.get(i).resetToOpenForDemo();
+        }
+        return count;
+    }
+
     public static void initData(String dataFilePath) {
         AuctionManager manager = AuctionManager.getInstance();
         manager.setStoragePath(dataFilePath);
@@ -360,10 +392,19 @@ public class AuctionServer implements AuctionObserver {
 
         boolean loaded = manager.loadState(dataFilePath);
         if (loaded && (!manager.getAllUsers().isEmpty() || !manager.getAllAuctions().isEmpty())) {
-            if (backfillSampleItemMetadata(manager)) {
+            boolean backfilled = backfillSampleItemMetadata(manager);
+            int reopened = reopenRandomDemoVehicles(manager);
+            if (backfilled || reopened > 0) {
                 manager.saveState(dataFilePath);
+            }
+            if (backfilled) {
                 System.out.println(
                         "[AuctionServer] Backfilled missing Item & itemSpecs metadata on persisted sample auctions.");
+            }
+            if (reopened > 0) {
+                System.out.printf(
+                        "[AuctionServer] Reset %d random VEHICLE auction(s) to OPEN (pending Admin approval) for demo.%n",
+                        reopened);
             }
             System.out.printf("[AuctionServer] Restored persistent data: %d users, %d auctions from %s%n",
                     manager.getAllUsers().size(), manager.getAllAuctions().size(), dataFilePath);
