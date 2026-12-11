@@ -67,7 +67,7 @@ public class Auction implements AuctionSubject, Serializable {
     private String imageKey = ""; // mã ảnh mẫu hoặc đường dẫn ảnh do Seller tải lên
     private long requestedDurationSeconds = 300; // thời lượng phiên đấu giá mà Seller yêu cầu
     private String rejectionReason = ""; // lý do từ chối nếu Admin không duyệt phòng
-    private boolean payoutSettled = false;
+    private boolean payoutSettled = false; // cờ đánh dấu đã quyết toán tiền về ví Seller hay chưa
 
     // Tự động gia hạn nếu có người đặt giá ở những giây cuối
     private boolean antiSnipingEnabled = false;
@@ -218,6 +218,36 @@ public class Auction implements AuctionSubject, Serializable {
             this.imageKey = imageKey != null ? imageKey.trim() : "";
             this.description = description != null ? description.trim() : "";
             this.itemSpecs = itemSpecs != null ? itemSpecs.trim() : "";
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Đưa phiên đã kết thúc về trạng thái chờ duyệt (OPEN) để Admin phê duyệt lại
+     * khi chạy demo.
+     */
+    public void resetToOpenForDemo() {
+        lock.lock();
+        try {
+            if (finishTask != null && !finishTask.isDone()) {
+                finishTask.cancel(false);
+            }
+            this.finishTask = null;
+            this.status = Status.OPEN;
+            this.endTimeMillis = 0L;
+            this.currentPrice = this.startPrice;
+            this.highestBidderId = null;
+            this.bidHistory.clear();
+            if (this.autoBids != null) {
+                this.autoBids.clear();
+            }
+            this.payoutSettled = false;
+            this.rejectionReason = "";
+            this.antiSnipingExtensionsCount = 0;
+            if (this.requestedDurationSeconds < 300) {
+                this.requestedDurationSeconds = 300;
+            }
         } finally {
             lock.unlock();
         }

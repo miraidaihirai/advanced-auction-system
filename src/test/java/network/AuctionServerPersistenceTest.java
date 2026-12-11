@@ -143,6 +143,52 @@ public class AuctionServerPersistenceTest {
         client2.disconnect();
     }
 
+    @Test
+    void testStartupReopensRandomEndedVehiclesForDemo() {
+        AuctionManager manager = AuctionManager.getInstance();
+        AuctionServer.initSampleData();
+
+        // Đóng toàn bộ phiên VEHICLES để giả lập dữ liệu cũ đã hết giờ trước khi chạy demo
+        int totalVehicles = 0;
+        for (Auction a : manager.getAllAuctions()) {
+            if ("VEHICLES".equalsIgnoreCase(a.getCategory())) {
+                totalVehicles++;
+                if (a.getStatus() == Auction.Status.RUNNING) {
+                    a.finishAuction();
+                }
+            }
+        }
+        assertTrue(totalVehicles >= 3, "Phải có ít nhất 3 phiên VEHICLES mẫu");
+        manager.saveState(storageFile.getAbsolutePath());
+
+        // Giả lập khởi động lại server
+        manager.clear();
+        AuctionServer.initData(storageFile.getAbsolutePath());
+
+        int openVehicles = 0;
+        Auction firstOpen = null;
+        for (Auction a : manager.getAllAuctions()) {
+            if ("VEHICLES".equalsIgnoreCase(a.getCategory()) && a.getStatus() == Auction.Status.OPEN) {
+                openVehicles++;
+                if (firstOpen == null) {
+                    firstOpen = a;
+                }
+                assertEquals(a.getStartPrice(), a.getCurrentPrice(), "Phiên đưa về OPEN phải reset về giá khởi điểm");
+                assertNull(a.getHighestBidderId());
+                assertTrue(a.getBidHistory().isEmpty());
+                assertFalse(a.isPayoutSettled());
+                assertEquals(0L, a.getEndTimeMillis());
+            }
+        }
+        assertTrue(openVehicles >= 2 && openVehicles <= 3,
+                "Khởi động lại phải đưa ngẫu nhiên 2-3 phiên VEHICLES về OPEN chờ Admin duyệt, thực tế: " + openVehicles);
+
+        // Kiểm tra Admin có thể duyệt phiên vừa mở lại sang RUNNING bình thường
+        assertNotNull(firstOpen);
+        manager.approveAuctionRequest("ADMIN-01", firstOpen.getId(), 600L);
+        assertEquals(Auction.Status.RUNNING, firstOpen.getStatus());
+    }
+
     private static void waitUntilRunning(AuctionServer server) throws InterruptedException {
         long deadline = System.currentTimeMillis() + 3000;
         while (!server.isRunning() && System.currentTimeMillis() < deadline) {
