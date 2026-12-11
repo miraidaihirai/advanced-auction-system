@@ -52,13 +52,13 @@ public class BidXPromoShowcase extends StackPane {
             ),
             new PromoScene(
                     "item_camera_leica",
-                    "⚡ ANTI-SNIPING +30S",
+                    "⚡ ANTI-SNIPING +20S",
                     "CÔNG NGHỆ CHỐNG\nCƯỚP GIÂY CUỐI",
                     "Đặt giá trong 30 giây cuối tự động gia hạn thêm thời gian công bằng",
                     "18.500.000 đ",
                     "#38BDF8",
                     "#A855F7",
-                    new String[]{"⏱ 00:00:08 → +30s GIA HẠN!", "Phạm Trường • Leica M3", "⚡ Auto-Bid đang dẫn đầu"}
+                    new String[]{"⏱ 00:00:08 → +20s GIA HẠN!", "Phạm Trường • Leica M3", "⚡ Auto-Bid đang dẫn đầu"}
             ),
             new PromoScene(
                     "item_vehicle_porsche",

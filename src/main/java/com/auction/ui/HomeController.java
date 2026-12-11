@@ -238,7 +238,8 @@ public class HomeController implements SessionAware {
                                     d.auctionId(), d.itemName(), d.sellerId(), d.sellerName(), d.category(),
                                     d.startPrice(), newPrice, d.stepPrice(), bidderId, d.status(),
                                     d.endTimeMillis(), d.requestedDurationSec(), d.bidCount() + 1,
-                                    d.payoutSettled(), d.imageKey(), d.rejectionReason(), d.description(), d.itemSpecs());
+                                    d.payoutSettled(), d.imageKey(), d.rejectionReason(), d.description(),
+                                    d.itemSpecs());
                             allAuctions.set(i, updated);
                             clientSession.updateAuctionCache(allAuctions);
                             for (ProductCardController c : activeCardControllers) {
@@ -381,11 +382,11 @@ public class HomeController implements SessionAware {
         StringBuilder sb = new StringBuilder();
         for (AuctionDetail d : liveList) {
             sb.append("★ ").append(d.itemName()).append(": ")
-              .append(FormatUtils.formatVnd(d.currentPrice()))
-              .append(" (").append(d.sellerName()).append(")     •     ");
+                    .append(FormatUtils.formatVnd(d.currentPrice()))
+                    .append(" (").append(d.sellerName()).append(")     •     ");
         }
         if (sb.length() == 0) {
-            sb.append("BidX Live • Sàn đấu giá tài sản cao cấp thời gian thực • Anti-Sniping +30s");
+            sb.append("BidX Live • Sàn đấu giá tài sản cao cấp thời gian thực • Anti-Sniping +20s");
         }
         lblTickerText.setManaged(false);
         lblTickerText.setText(sb.toString());
@@ -421,9 +422,9 @@ public class HomeController implements SessionAware {
                 .sorted((a, b) -> Double.compare(b.currentPrice(), a.currentPrice()))
                 .toList();
 
-        String[] podiumStyles = {"podium-card-gold", "podium-card-silver", "podium-card-bronze"};
-        String[] medalTags = {"#1  TOP GIÁ TRỊ", "#2  HẠNG NHÌ", "#3  HẠNG BA"};
-        String[] accentColors = {"#FBBF24", "#CBD5E1", "#FB923C"};
+        String[] podiumStyles = { "podium-card-gold", "podium-card-silver", "podium-card-bronze" };
+        String[] medalTags = { "#1  TOP GIÁ TRỊ", "#2  HẠNG NHÌ", "#3  HẠNG BA" };
+        String[] accentColors = { "#FBBF24", "#CBD5E1", "#FB923C" };
 
         for (int i = 0; i < Math.min(3, ranked.size()); i++) {
             AuctionDetail d = ranked.get(i);
@@ -500,7 +501,8 @@ public class HomeController implements SessionAware {
         double cardWidth = computeResponsiveCardWidth();
         int idx = 0;
         for (AuctionDetail d : allAuctions) {
-            // Bidder chỉ thấy các phiên đã được Admin duyệt (KHÔNG thấy phiên OPEN chờ duyệt hay CANCELED)
+            // Bidder chỉ thấy các phiên đã được Admin duyệt (KHÔNG thấy phiên OPEN chờ
+            // duyệt hay CANCELED)
             if (d.isPendingApproval() || d.isRejected()) {
                 continue;
             }
@@ -583,7 +585,8 @@ public class HomeController implements SessionAware {
         }
         walletLedgerContainer.getChildren().clear();
         if (transactions == null || transactions.isEmpty()) {
-            Label empty = new Label("Chưa có giao dịch ví nào. Khi bạn nạp tiền, rút tiền hoặc thắng phiên, lịch sử sẽ hiển thị tại đây.");
+            Label empty = new Label(
+                    "Chưa có giao dịch ví nào. Khi bạn nạp tiền, rút tiền hoặc thắng phiên, lịch sử sẽ hiển thị tại đây.");
             empty.setStyle("-fx-text-fill: #64748B; -fx-font-size: 13px; -fx-padding: 18 0 0 0;");
             walletLedgerContainer.getChildren().add(empty);
             return;
@@ -657,7 +660,7 @@ public class HomeController implements SessionAware {
     }
 
     private void setActiveNav(Button active) {
-        Button[] all = {navHome, navLive, navMyBids, navFavorites, navLeaderboard, navWallet};
+        Button[] all = { navHome, navLive, navMyBids, navFavorites, navLeaderboard, navWallet };
         for (Button b : all) {
             if (b != null) {
                 b.getStyleClass().remove("nav-btn-active");
@@ -683,12 +686,9 @@ public class HomeController implements SessionAware {
 
     private void setActivePill(Button active) {
         Button[] all = {pillAll, pillActive, pillWatches, pillElectronics, pillArt, pillVehicles, pillOther};
-        for (Button b : all) {
-            if (b != null) {
-                b.getStyleClass().remove("filter-pill-active");
-            }
-        }
-        if (active != null && !active.getStyleClass().contains("filter-pill-active")) {
+        for (
+
+            b.ettylelas().remove("filter-pill-active");}}    if (active != null && !active.getStyleClass().contains("filter-pill-active")) {
             active.getStyleClass().add("filter-pill-active");
         }
     }

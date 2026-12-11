@@ -314,9 +314,9 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             return;
         }
         long rem = Math.max(0L, (endTimeMillis - System.currentTimeMillis()) / 1000L);
-        lblTimerCaption.setText(rem <= 30 ? "⚡ SẮP KẾT THÚC (ANTI-SNIPING)" : "THỜI GIAN CÒN LẠI");
+        lblTimerCaption.setText(rem <= 10 ? "⚡ SẮP KẾT THÚC (ANTI-SNIPING)" : "THỜI GIAN CÒN LẠI");
         lblCountdownTimer.setText(FormatUtils.formatCountdownHMS(rem));
-        if (rem > 0 && rem <= 30) {
+        if (rem > 0 && rem <= 10) {
             BidXAnimations.popScale(lblCountdownTimer, 1.07);
         }
     }
@@ -1033,11 +1033,11 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
                     : FormatUtils.formatVnd(newPrice));
             BidXAnimations.spawnFloatingReaction(reactionFxLayer, "⚡ " + bidderId + " vừa nâng giá!", "#FF8C2B");
 
-            // Đồng bộ Anti-Sniping nếu bid rơi vào 30s cuối
+            // Đồng bộ Anti-Sniping nếu bid rơi vào 10s cuối
             long remSec = (endTimeMillis - System.currentTimeMillis()) / 1000L;
-            if (isStatusRunning() && remSec > 0 && remSec <= 30) {
-                endTimeMillis += 30_000L;
-                NotificationManager.showWarning("⚡ Anti-Sniping kích hoạt! Phiên được tự động gia hạn thêm +30 giây.");
+            if (isStatusRunning() && remSec > 0 && remSec <= 10) {
+                endTimeMillis += 20_000L;
+                NotificationManager.showWarning("⚡ Anti-Sniping kích hoạt! Phiên được tự động gia hạn thêm +20 giây.");
                 BidXAnimations.pricePopFlash(timerCardBox);
             }
 
