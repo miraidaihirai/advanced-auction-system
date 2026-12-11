@@ -264,7 +264,7 @@
                                               style="-fx-background-color: rgba(16,185,129,0.1); -fx-background-radius: 12; -fx-padding: 12;">
                                             <Label text="Cam kết quyết toán BidX"
                                                    style="-fx-text-fill: #34D399; -fx-font-weight: bold; -fx-font-size: 12px;"/>
-                                            <Label text="• Admin kiểm duyệt &amp; mở phòng tức thời&#10;• Anti-Sniping +30s chống trả giá giây cuối&#10;• 100% tiền trúng đấu giá về ví Seller"
+                                            <Label text="• Admin kiểm duyệt &amp; mở phòng tức thời&#10;• Anti-Sniping +20s chống trả giá giây cuối&#10;• 100% tiền trúng đấu giá về ví Seller"
                                                    wrapText="true" styleClass="text-secondary"
                                                    style="-fx-font-size: 11.5px;"/>
                                         </VBox>

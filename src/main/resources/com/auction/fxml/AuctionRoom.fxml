@@ -35,7 +35,7 @@
                     <Label fx:id="lblRoomTitle" text="BidX Live Auction Room" minWidth="0" styleClass="room-header-title"/>
                     <Label fx:id="lblAuctionId" text="AUC-001" minWidth="-Infinity" styleClass="badge-muted"/>
                 </HBox>
-                <Label text="Cập nhật giá thời gian thực qua Socket Observer • Bảo vệ Anti-Sniping +30s"
+                <Label text="Cập nhật giá thời gian thực qua Socket Observer • Bảo vệ Anti-Sniping +20s"
                        minWidth="0" styleClass="text-subtle" style="-fx-font-size: 11.5px;"/>
             </VBox>
 

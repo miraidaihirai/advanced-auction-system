@@ -71,8 +71,8 @@ public class Auction implements AuctionSubject, Serializable {
 
     // Tự động gia hạn nếu có người đặt giá ở những giây cuối
     private boolean antiSnipingEnabled = false;
-    private long antiSnipingThresholdSeconds = 30;
-    private long antiSnipingExtensionSeconds = 30;
+    private long antiSnipingThresholdSeconds = 10;
+    private long antiSnipingExtensionSeconds = 20;
     private int antiSnipingExtensionsCount = 0;
 
     // Cấu hình tự động đặt giá theo mã người mua
@@ -258,8 +258,8 @@ public class Auction implements AuctionSubject, Serializable {
         this.endTimeMillis = System.currentTimeMillis() + duration.toMillis();
         if (duration.getSeconds() >= 60 && !this.antiSnipingEnabled) {
             this.antiSnipingEnabled = true;
-            this.antiSnipingThresholdSeconds = 30;
-            this.antiSnipingExtensionSeconds = 30;
+            this.antiSnipingThresholdSeconds = 10;
+            this.antiSnipingExtensionSeconds = 20;
         }
         this.finishTask = TIMER.schedule(this::finishIfRunning, duration.toMillis(), TimeUnit.MILLISECONDS);
         System.out.printf("[Auction %s] Started auction for item: %s%n", id, itemId);
@@ -273,7 +273,7 @@ public class Auction implements AuctionSubject, Serializable {
         transitionToFinished(true);
     }
 
-    private void finishIfRunning() {
+    private void finishIfRunning() { // hết giờ tụ đóng
         transitionToFinished(false);
     }
 
@@ -410,7 +410,7 @@ public class Auction implements AuctionSubject, Serializable {
                     long extensionMs = antiSnipingExtensionSeconds * 1000L;
                     endTimeMillis += extensionMs;
                     antiSnipingExtensionsCount++;
-                    if (finishTask != null) {
+                    if (finishTask != null) { // Hủy lịch đóng phiên cũ
                         finishTask.cancel(false);
                     }
                     long newDelay = Math.max(100L, endTimeMillis - System.currentTimeMillis());
