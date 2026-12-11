@@ -143,7 +143,7 @@
                                         <Label fx:id="lblResultCount" text="0 phiên" minWidth="-Infinity" style="-fx-text-fill: #94A3B8; -fx-font-size: 12.5px; -fx-font-weight: bold;"/>
                                     </HBox>
 
-                                    <FlowPane fx:id="productGridContainer" hgap="16" vgap="16" minWidth="0"/>
+                                    <FlowPane fx:id="productGridContainer" hgap="14" vgap="14" minWidth="0"/>
 
                                     <VBox fx:id="emptyStateBox" alignment="CENTER" spacing="8" visible="false" managed="false"
                                           style="-fx-padding: 50 20 50 20;">
