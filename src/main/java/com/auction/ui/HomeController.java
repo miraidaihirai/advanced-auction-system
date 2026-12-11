@@ -199,6 +199,10 @@ public class HomeController implements SessionAware {
             walletHubSlot.getChildren().setAll(walletPanel);
         }
 
+        if (productGridContainer != null) {
+            productGridContainer.widthProperty().addListener((obs, oldW, newW) -> updateProductCardWidths());
+        }
+
         if (searchField != null) {
             searchField.textProperty().addListener((obs, oldVal, newVal) -> renderCards());
         }
@@ -493,6 +497,7 @@ public class HomeController implements SessionAware {
         String myId = me != null ? me.userId() : "";
         boolean isBidder = me == null || me.isBidder();
 
+        double cardWidth = computeResponsiveCardWidth();
         int idx = 0;
         for (AuctionDetail d : allAuctions) {
             // Bidder chỉ thấy các phiên đã được Admin duyệt (KHÔNG thấy phiên OPEN chờ duyệt hay CANCELED)
@@ -506,6 +511,7 @@ public class HomeController implements SessionAware {
             ProductCardController ctrl = AddProductCard.addDetailAuctionCard(
                     productGridContainer, d, fav, isBidder, this, idx++);
             if (ctrl != null) {
+                ctrl.setCardWidth(cardWidth);
                 activeCardControllers.add(ctrl);
             }
         }
@@ -514,6 +520,31 @@ public class HomeController implements SessionAware {
         boolean empty = idx == 0;
         emptyStateBox.setVisible(empty);
         emptyStateBox.setManaged(empty);
+    }
+
+    private double computeResponsiveCardWidth() {
+        double available = productGridContainer != null ? productGridContainer.getWidth() : 0;
+        if (available <= 0 && marketplaceScroll != null) {
+            double vpWidth = marketplaceScroll.getViewportBounds().getWidth();
+            available = (vpWidth > 0 ? vpWidth : marketplaceScroll.getWidth()) - 44.0;
+        }
+        if (available <= 0) {
+            return 236.0;
+        }
+        double gap = productGridContainer != null ? productGridContainer.getHgap() : 14.0;
+        int cols = available >= 820 ? 4 : (available >= 600 ? 3 : 2);
+        // Trừ 2px dự phòng sai số làm tròn khi scale DPI để thẻ thứ 4 không bị rớt dòng
+        return Math.floor((available - gap * (cols - 1) - 2.0) / cols);
+    }
+
+    private void updateProductCardWidths() {
+        if (activeCardControllers.isEmpty()) {
+            return;
+        }
+        double cardWidth = computeResponsiveCardWidth();
+        for (ProductCardController ctrl : activeCardControllers) {
+            ctrl.setCardWidth(cardWidth);
+        }
     }
 
     private boolean matchesNavAndFilter(AuctionDetail d, String keyword, String myId) {

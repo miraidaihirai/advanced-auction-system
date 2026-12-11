@@ -11,8 +11,10 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import network.AuctionDetail;
 import network.AuctionSummary;
 
@@ -20,6 +22,8 @@ public class ProductCardController {
 
     @FXML
     private VBox card;
+    @FXML
+    private StackPane imgWrap;
     @FXML
     private ImageView imgProduct;
     @FXML
@@ -59,6 +63,30 @@ public class ProductCardController {
         this.homeController = homeController;
     }
 
+    public void setCardWidth(double cardWidth) {
+        double w = Math.max(190.0, cardWidth);
+        if (card != null) {
+            card.setMinWidth(w);
+            card.setPrefWidth(w);
+            card.setMaxWidth(w);
+        }
+        // Trừ padding (24px) và viền (2.4px) của .product-card để ảnh vừa khít khung
+        double imgW = Math.max(160.0, w - 28.0);
+        double imgH = Math.round(Math.max(138.0, Math.min(185.0, imgW * 0.62)));
+        if (imgWrap != null) {
+            imgWrap.setPrefHeight(imgH);
+            imgWrap.setMaxHeight(imgH);
+        }
+        if (imgProduct != null) {
+            imgProduct.setFitWidth(imgW);
+            imgProduct.setFitHeight(imgH);
+            Rectangle clip = new Rectangle(imgW, imgH);
+            clip.setArcWidth(12);
+            clip.setArcHeight(12);
+            imgProduct.setClip(clip);
+        }
+    }
+
     public void setAuctionDetail(AuctionDetail detail, boolean isFavorite, boolean isBidderRole) {
         if (detail == null) {
             return;
@@ -72,8 +100,10 @@ public class ProductCardController {
         lblPrice.setText(FormatUtils.formatVnd(detail.currentPrice()));
         lblBids.setText(detail.bidCount() + " Bids");
 
+        double imgW = imgProduct != null && imgProduct.getFitWidth() > 0 ? imgProduct.getFitWidth() : 208;
+        double imgH = imgProduct != null && imgProduct.getFitHeight() > 0 ? imgProduct.getFitHeight() : 142;
         ProductImageService.loadIntoImageView(
-                imgProduct, detail.auctionId(), detail.itemName(), detail.imageKey(), 224, 142, 12);
+                imgProduct, detail.auctionId(), detail.itemName(), detail.imageKey(), imgW, imgH, 12);
 
         applyStatusBadge(detail.status());
         refreshCountdown();
