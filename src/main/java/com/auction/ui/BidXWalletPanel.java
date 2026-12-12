@@ -660,8 +660,4 @@ public class BidXWalletPanel extends HBox {
         lblStatOut.setText("-" + FormatUtils.formatCompactVnd(totalOut));
         lblStatCount.setText(count + " lệnh");
     }
-
-    public boolean isWithdrawMode() {
-        return withdrawMode;
-    }
 }

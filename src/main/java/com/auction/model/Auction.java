@@ -331,13 +331,6 @@ public class Auction implements AuctionSubject, Serializable {
         }
     }
 
-    public void finishAndPay() {
-        finishAuction();
-        if (getHighestBidderId() != null) {
-            markPaid();
-        }
-    }
-
     public void cancelAuction() {
         lock.lock();
         try {
@@ -450,10 +443,6 @@ public class Auction implements AuctionSubject, Serializable {
                 System.err.printf("[Observer Error] %s: %s%n", observer.getClass().getSimpleName(), e.getMessage());
             }
         }
-    }
-
-    public List<AuctionObserver> getObservers() {
-        return Collections.unmodifiableList(observers);
     }
 
     public int getObserverCount() {
@@ -681,10 +670,6 @@ public class Auction implements AuctionSubject, Serializable {
         } finally {
             lock.unlock();
         }
-    }
-
-    public boolean isAntiSnipingEnabled() {
-        return antiSnipingEnabled;
     }
 
     public int getAntiSnipingExtensionsCount() {

@@ -18,24 +18,12 @@ public class Art extends Item {
         return artist;
     }
 
-    public void setArtist(String artist) {
-        this.artist = artist;
-    }
-
     public String getMedium() {
         return medium;
     }
 
-    public void setMedium(String medium) {
-        this.medium = medium;
-    }
-
     public int getYearCreated() {
         return yearCreated;
-    }
-
-    public void setYearCreated(int yearCreated) {
-        this.yearCreated = yearCreated;
     }
 
 }

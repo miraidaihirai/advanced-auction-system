@@ -19,8 +19,10 @@ import network.UserProfile;
 /**
  * Quản lý phiên kết nối Socket duy nhất của BidX Client:
  * - Lưu hồ sơ người dùng hiện tại (UserProfile: ID, tên, vai trò, số dư ví).
- * - Duy trì heartbeat PING tự động (mỗi 20s) để không bao giờ bị Server ngắt kết nối khi nhàn rỗi.
- * - Lưu bộ nhớ đệm danh sách phiên đấu giá & danh sách yêu thích của người dùng.
+ * - Duy trì heartbeat PING tự động (mỗi 20s) để không bao giờ bị Server ngắt
+ * kết nối khi nhàn rỗi.
+ * - Lưu bộ nhớ đệm danh sách phiên đấu giá & danh sách yêu thích của người
+ * dùng.
  */
 public class ClientSession {
 
@@ -36,7 +38,7 @@ public class ClientSession {
 
     private final ScheduledExecutorService heartbeatExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "bidx-heartbeat");
-        t.setDaemon(true);
+        t.setDaemon(true); // tắt app Java tự thoát luôn
         return t;
     });
     private ScheduledFuture<?> heartbeatTask;
@@ -144,7 +146,7 @@ public class ClientSession {
         return auctionId != null ? auctionCache.get(auctionId) : null;
     }
 
-    public boolean toggleFavorite(String auctionId) {
+    public boolean toggleFavorite(String auctionId) { // bật/tắt nút thả tim cho 1 phiên
         if (auctionId == null) {
             return false;
         }
@@ -160,11 +162,7 @@ public class ClientSession {
         return auctionId != null && favoriteAuctionIds.contains(auctionId);
     }
 
-    public Set<String> getFavoriteAuctionIds() {
-        return Collections.unmodifiableSet(favoriteAuctionIds);
-    }
-
-    public void addNotificationLog(String entry) {
+    public void addNotificationLog(String entry) { // lưu 1 dòng thông báo mới vào lịch sử
         if (currentUser != null && entry != null && !entry.isBlank()) {
             recentNotifications.add(0, entry);
             if (recentNotifications.size() > 30) {

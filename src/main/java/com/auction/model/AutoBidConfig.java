@@ -46,10 +46,6 @@ public class AutoBidConfig implements Serializable, Comparable<AutoBidConfig> {
         return increment;
     }
 
-    public long getRegisteredAtNanos() {
-        return registeredAtNanos;
-    }
-
     @Override
     public int compareTo(AutoBidConfig other) {
         int byMax = Double.compare(other.maxBid, this.maxBid);

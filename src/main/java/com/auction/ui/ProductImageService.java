@@ -271,17 +271,6 @@ public final class ProductImageService {
         return String.join(MULTI_IMAGE_DELIMITER, clean);
     }
 
-    /**
-     * Trả về danh sách ảnh thật của chính sản phẩm đó (hỗ trợ nhiều ảnh Seller tải lên phân tách bằng ';').
-     */
-    public static List<String> getGalleryKeysFor(String primaryKey, String itemName) {
-        List<String> parsed = parseImageKeys(primaryKey);
-        if (!parsed.isEmpty()) {
-            return parsed;
-        }
-        return List.of(resolveResourceKey(primaryKey, itemName));
-    }
-
     public static Image getImage(String id, String name, String directPathOrKey, double width, double height) {
         String primaryKey = getPrimaryImageKey(directPathOrKey);
         // 1. Kiểm tra nếu primaryKey là key ảnh studio đóng gói sẵn hoặc file ảnh upload

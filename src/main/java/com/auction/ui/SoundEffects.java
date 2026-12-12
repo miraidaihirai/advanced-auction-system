@@ -15,10 +15,6 @@ public final class SoundEffects {
     private SoundEffects() {
     }
 
-    public static boolean isEnabled() {
-        return enabled;
-    }
-
     public static boolean toggleEnabled() {
         enabled = !enabled;
         if (enabled) {

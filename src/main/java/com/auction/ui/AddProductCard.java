@@ -9,7 +9,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import network.AuctionDetail;
-import network.AuctionSummary;
 
 public class AddProductCard {
 
@@ -32,23 +31,6 @@ public class AddProductCard {
 
     public static void addNewAuctionCard(FlowPane productGridContainer, Item product, LocalDateTime endTime) {
         addNewAuctionCard(productGridContainer, product, endTime, null);
-    }
-
-    public static VBox addServerAuctionCard(FlowPane productGridContainer, AuctionSummary auction) {
-        if (productGridContainer == null || auction == null) {
-            return null;
-        }
-        try {
-            FXMLLoader loader = new FXMLLoader(AddProductCard.class.getResource("/com/auction/fxml/ProductCard.fxml"));
-            VBox productCard = loader.load();
-            ProductCardController cardController = loader.getController();
-            cardController.setAuctionData(auction);
-            productGridContainer.getChildren().add(productCard);
-            return productCard;
-        } catch (IOException e) {
-            e.printStackTrace();
-            return null;
-        }
     }
 
     public static ProductCardController addDetailAuctionCard(

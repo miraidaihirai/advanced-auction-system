@@ -96,10 +96,6 @@ public class CreateRoomUIController implements Initializable {
     private Item item;
     private HomeController mainScreenController;
 
-    public void setMainScreenController(HomeController mainScreenController) {
-        this.mainScreenController = mainScreenController;
-    }
-
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         selectItem.getItems().addAll("Đồ nghệ thuật", "Đồ điện", "Phương tiện giao thông");

@@ -66,10 +66,6 @@ public class AuctionDataSnapshot implements Serializable {
         return Collections.unmodifiableList(walletTransactions != null ? walletTransactions : Collections.emptyList());
     }
 
-    public long getSavedAt() {
-        return savedAt;
-    }
-
     @Override
     public String toString() {
         return String.format("AuctionDataSnapshot[users=%d, auctions=%d, transactions=%d, savedAt=%d]", users.size(), auctions.size(), (transactions != null ? transactions.size() : 0), savedAt);

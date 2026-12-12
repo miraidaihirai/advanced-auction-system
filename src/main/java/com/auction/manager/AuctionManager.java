@@ -12,7 +12,6 @@ import com.auction.model.WalletTransaction;
 import com.auction.observer.AuctionObserver;
 import com.auction.storage.AuctionDataSnapshot;
 import com.auction.storage.FileStorageService;
-import com.auction.storage.TransactionStorageService;
 import com.auction.exceptions.AuthenticationException;
 import com.auction.exceptions.AuctionClosedException;
 import com.auction.exceptions.InvalidBidException;
@@ -30,7 +29,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Trung tâm quản lý toàn bộ người dùng, phiên đấu giá, ví tiền và lưu/nạp dữ liệu (dùng chung 1 instance).
+ * Trung tâm quản lý toàn bộ người dùng, phiên đấu giá, ví tiền và lưu/nạp dữ
+ * liệu (dùng chung 1 instance).
  */
 public class AuctionManager {
     public static final String DEFAULT_STORAGE_PATH = "data/auction_data.ser";
@@ -40,25 +40,24 @@ public class AuctionManager {
     // Dữ liệu đang chạy trong bộ nhớ (thread-safe)
     private final Map<String, Auction> auctionMap;
     private final Map<String, User> userMap;
-    private final List<AuctionObserver> globalObservers = new CopyOnWriteArrayList<>();
+    private final List<AuctionObserver> globalObservers = new CopyOnWriteArrayList<>(); // danh sách các đối tượng theo
+                                                                                        // dõi TẤT CẢ mọi phiên
     private final List<WalletTransaction> walletTransactions = new CopyOnWriteArrayList<>();
 
-    // Quản lý lưu trữ file và lịch sử giao dịch
+    // Quản lý lưu trữ file
     private FileStorageService storageService;
-    private TransactionStorageService transactionStorageService;
     private String storagePath = DEFAULT_STORAGE_PATH;
     private volatile boolean autoSave = false;
 
     // Bộ đếm tăng dần dùng để sinh mã giao dịch và mã phiên không bị trùng
-    private static final AtomicLong txCounter = new AtomicLong(0);
-    private static final AtomicLong walletTxCounter = new AtomicLong(0);
-    private static final AtomicLong auctionRequestCounter = new AtomicLong(100);
+    private static final AtomicLong txCounter = new AtomicLong(0); // TX-...-1, AUTO-TX-...-2
+    private static final AtomicLong walletTxCounter = new AtomicLong(0); // WTX-...-1
+    private static final AtomicLong auctionRequestCounter = new AtomicLong(100); // AUC-101, AUC-102
 
     private AuctionManager() {
         this.auctionMap = new ConcurrentHashMap<>();
         this.userMap = new ConcurrentHashMap<>();
         this.storageService = new FileStorageService();
-        this.transactionStorageService = new TransactionStorageService(this.storageService);
     }
 
     public static synchronized AuctionManager getInstance() {
@@ -75,7 +74,8 @@ public class AuctionManager {
             return;
         }
         for (AuctionObserver observer : globalObservers) {
-            auction.addObserver(observer);
+            auction.addObserver(observer); // global observer chỉ lưu auction server
+
         }
         auctionMap.put(auction.getId(), auction);
         System.out.printf("[AuctionManager] Registered auction ID: %s%n", auction.getId());
@@ -107,7 +107,7 @@ public class AuctionManager {
         Auction auction = auctionMap.get(auctionId);
         if (auction != null) {
             auction.finishAuction();
-            settleAuctionFunds(auction);
+            settleAuctionFunds(auction); // trừ tiền người thắng / cộng tiền người bán.
             if (autoSave) {
                 saveState();
             }
@@ -130,7 +130,8 @@ public class AuctionManager {
     }
 
     /**
-     * Quyết toán sau khi phiên kết thúc: trừ tiền người thắng và cộng vào ví người bán.
+     * Quyết toán sau khi phiên kết thúc: trừ tiền người thắng và cộng vào ví người
+     * bán.
      * Chỉ chạy đúng một lần cho mỗi phiên để tránh cộng/trừ tiền trùng.
      */
     public synchronized boolean settleAuctionFunds(Auction auction) {
@@ -147,9 +148,10 @@ public class AuctionManager {
 
         boolean paymentCollected = true;
         if (winner != null && finalAmount > 0) {
-            paymentCollected = winner.deductBalance(finalAmount);
+            paymentCollected = winner.deductBalance(finalAmount); // trừ tiền người thắng
             if (!paymentCollected) {
-                System.err.printf("[BidX Settlement] Winner [%s] has insufficient balance (%.2f < %.2f) for auction [%s]%n",
+                System.err.printf(
+                        "[BidX Settlement] Winner [%s] has insufficient balance (%.2f < %.2f) for auction [%s]%n",
                         winner.getId(), winner.getBalance(), finalAmount, auction.getId());
                 return false;
             }
@@ -228,7 +230,7 @@ public class AuctionManager {
 
         String auctionId;
         do {
-            auctionId = "AUC-" + auctionRequestCounter.incrementAndGet();
+            auctionId = "AUC-" + auctionRequestCounter.incrementAndGet(); // Sinh mã phiên không trùng
         } while (auctionMap.containsKey(auctionId));
 
         Auction pending = Auction.createPendingRequest(
@@ -240,7 +242,7 @@ public class AuctionManager {
                 category,
                 description,
                 Math.max(30, durationSeconds),
-                imageKey);
+                imageKey); // Tạo đối tượng Auction chờ duyệt
         if (itemSpecs != null && !itemSpecs.isBlank()) {
             pending.setItemSpecs(itemSpecs);
         }
@@ -249,7 +251,8 @@ public class AuctionManager {
     }
 
     /**
-     * Admin phê duyệt yêu cầu mở phòng đấu giá của Seller -> chuyển sang RUNNING và bắt đầu đếm ngược.
+     * Admin phê duyệt yêu cầu mở phòng đấu giá của Seller -> chuyển sang RUNNING và
+     * bắt đầu đếm ngược.
      */
     public Auction approveAuctionRequest(String adminId, String auctionId, Long overrideDurationSeconds) {
         User user = userMap.get(adminId);
@@ -323,7 +326,8 @@ public class AuctionManager {
     }
 
     /**
-     * Xóa sản phẩm / phiên đấu giá (Seller chỉ xóa được phiên OPEN/CANCELED của mình; Admin xóa được phiên không có bid đang chạy).
+     * Xóa sản phẩm / phiên đấu giá (Seller chỉ xóa được phiên OPEN/CANCELED của
+     * mình; Admin xóa được phiên không có bid đang chạy).
      */
     public boolean deleteAuction(String requesterId, String auctionId) {
         User user = userMap.get(requesterId);
@@ -352,32 +356,9 @@ public class AuctionManager {
         return removed;
     }
 
-    public List<Auction> getPendingApprovalAuctions() {
-        List<Auction> pending = new ArrayList<>();
-        for (Auction a : auctionMap.values()) {
-            if (a.getStatus() == Auction.Status.OPEN) {
-                pending.add(a);
-            }
-        }
-        return Collections.unmodifiableList(pending);
-    }
-
-    public List<Auction> getAuctionsBySeller(String sellerId) {
-        if (sellerId == null) {
-            return Collections.emptyList();
-        }
-        List<Auction> list = new ArrayList<>();
-        for (Auction a : auctionMap.values()) {
-            if (sellerId.equals(a.getSellerId())) {
-                list.add(a);
-            }
-        }
-        return Collections.unmodifiableList(list);
-    }
-
     public double topUpWallet(String userId, double amount) {
         return topUpWallet(userId, amount, "BIDX-BANK");
-    }
+    } // nạp tiền từ ngân hàng
 
     public double topUpWallet(String userId, double amount, String channel) {
         User user = userMap.get(userId);
@@ -395,7 +376,7 @@ public class AuctionManager {
         synchronized (user) {
             user.addBalance(amount);
             updatedBalance = user.getBalance();
-        }
+        } // đảm bảo thao tác nguyên tử
         walletTransactions.add(new WalletTransaction(
                 "WTX-" + System.currentTimeMillis() + "-" + walletTxCounter.incrementAndGet(),
                 user.getId(),
@@ -428,7 +409,7 @@ public class AuctionManager {
         double updatedBalance;
         synchronized (user) {
             double reserved = getReservedBalanceForBidder(userId, null);
-            double available = Math.max(0.0, user.getBalance() - reserved);
+            double available = Math.max(0.0, user.getBalance() - reserved); // số dư ước tính
             if (available < amount) {
                 if (reserved > 0) {
                     throw new IllegalArgumentException(String.format(
@@ -466,11 +447,11 @@ public class AuctionManager {
             }
         }
         return Collections.unmodifiableList(result);
-    }
+    } // kiểm tra ví của 1 tài khoản(cho User)
 
     public List<WalletTransaction> getAllWalletTransactions() {
         return Collections.unmodifiableList(new ArrayList<>(walletTransactions));
-    }
+    } // kiểm tra ví toàn bộ tài khoản(cho Admin)
 
     public ChatMessage recordChatMessage(
             String auctionId,
@@ -559,8 +540,10 @@ public class AuctionManager {
     }
 
     /**
-     * Tính tổng số tiền đang tạm khóa của Bidder trên các phiên mà Bidder đang dẫn đầu
-     * (RUNNING hoặc FINISHED nhưng chưa quyết toán), loại trừ phiên excludeAuctionId nếu đang nâng giá chính phiên đó.
+     * Tính tổng số tiền đang tạm khóa của Bidder trên các phiên mà Bidder đang dẫn
+     * đầu
+     * (RUNNING hoặc FINISHED nhưng chưa quyết toán), loại trừ phiên
+     * excludeAuctionId nếu đang nâng giá chính phiên đó.
      */
     public double getReservedBalanceForBidder(String bidderId, String excludeAuctionId) {
         if (bidderId == null || bidderId.isBlank()) {
@@ -597,7 +580,8 @@ public class AuctionManager {
         }
 
         boolean success;
-        // Khóa theo từng user để tránh tiêu trùng số dư giữa nhiều phiên hoặc giữa đặt giá và rút tiền.
+        // Khóa theo từng user để tránh tiêu trùng số dư giữa nhiều phiên hoặc giữa đặt
+        // giá và rút tiền.
         // Luôn khóa User trước rồi mới khóa Auction để tránh deadlock.
         synchronized (user) {
             double reserved = getReservedBalanceForBidder(bidderId, auctionId);
@@ -652,7 +636,8 @@ public class AuctionManager {
                         available, maxBid));
             }
             double minStep = Math.max(auction.getStepPrice(), increment);
-            if (maxBid < auction.getCurrentPrice() + auction.getStepPrice() && !bidderId.equals(auction.getHighestBidderId())) {
+            if (maxBid < auction.getCurrentPrice() + auction.getStepPrice()
+                    && !bidderId.equals(auction.getHighestBidderId())) {
                 throw new IllegalArgumentException("Max bid must be at least current price + step price");
             }
 
@@ -673,7 +658,8 @@ public class AuctionManager {
 
     /**
      * Chạy vòng đặt giá tự động cho các người mua đã cài Auto-Bid.
-     * Ưu tiên người đặt trần cao hơn (bằng nhau thì ưu tiên đăng ký trước), giới hạn 100 lượt để tránh lặp vô hạn.
+     * Ưu tiên người đặt trần cao hơn (bằng nhau thì ưu tiên đăng ký trước), giới
+     * hạn 100 lượt để tránh lặp vô hạn.
      */
     private void processAutoBids(Auction auction) {
         if (auction == null || auction.getStatus() != Auction.Status.RUNNING) {
@@ -704,7 +690,8 @@ public class AuctionManager {
                 double desired = auction.getBidHistory().isEmpty()
                         ? auction.getStartPrice()
                         : auction.getCurrentPrice() + Math.max(auction.getStepPrice(), candidate.getIncrement());
-                double bidAmount = Math.min(candidate.getMaxBid(), Math.max(minNext, desired));
+                double bidAmount = Math.min(candidate.getMaxBid(), Math.max(minNext, desired)); // số tiền chốt cuối
+                                                                                                // cùng sẽ đem đi đặt
                 User candidateUser = userMap.get(candidate.getBidderId());
                 if (candidateUser == null) {
                     continue;
@@ -744,63 +731,6 @@ public class AuctionManager {
             all.addAll(auction.getBidHistory());
         }
         return Collections.unmodifiableList(all);
-    }
-
-    /**
-     * Lấy lịch sử đặt giá của một phiên đấu giá cụ thể.
-     */
-    public List<BidTransaction> getTransactionsByAuction(String auctionId) {
-        Auction auction = auctionMap.get(auctionId);
-        if (auction != null) {
-            return auction.getBidHistory();
-        }
-        return Collections.emptyList();
-    }
-
-    /**
-     * Lấy lịch sử đặt giá của một người mua (Bidder).
-     */
-    public List<BidTransaction> getTransactionsByBidder(String bidderId) {
-        if (bidderId == null) {
-            return Collections.emptyList();
-        }
-        List<BidTransaction> list = new ArrayList<>();
-        for (Auction auction : auctionMap.values()) {
-            for (BidTransaction tx : auction.getBidHistory()) {
-                if (bidderId.equals(tx.getBidderId())) {
-                    list.add(tx);
-                }
-            }
-        }
-        return Collections.unmodifiableList(list);
-    }
-
-    /**
-     * Xuất toàn bộ lịch sử giao dịch ra file CSV.
-     */
-    public void exportTransactionsToCsv(File file) throws IOException {
-        transactionStorageService.exportToCsv(getAllTransactions(), file);
-    }
-
-    /**
-     * Xuất toàn bộ lịch sử giao dịch ra đường dẫn file CSV.
-     */
-    public void exportTransactionsToCsv(String filePath) throws IOException {
-        exportTransactionsToCsv(new File(filePath));
-    }
-
-    /**
-     * Xuất lịch sử giao dịch của một phiên đấu giá ra file CSV.
-     */
-    public void exportAuctionTransactionsToCsv(String auctionId, File file) throws IOException {
-        transactionStorageService.exportToCsv(getTransactionsByAuction(auctionId), file);
-    }
-
-    /**
-     * Xuất lịch sử giao dịch của một phiên đấu giá ra đường dẫn file CSV.
-     */
-    public void exportAuctionTransactionsToCsv(String auctionId, String filePath) throws IOException {
-        exportAuctionTransactionsToCsv(auctionId, new File(filePath));
     }
 
     // -------------------------------------------------------------------------
@@ -866,7 +796,8 @@ public class AuctionManager {
     }
 
     /**
-     * Nạp dữ liệu từ file, đồng bộ lại bộ đếm ID và quyết toán các phiên đã hết giờ khi server tắt.
+     * Nạp dữ liệu từ file, đồng bộ lại bộ đếm ID và quyết toán các phiên đã hết giờ
+     * khi server tắt.
      */
     public synchronized boolean loadState(File file) {
         if (!storageService.exists(file)) {
@@ -881,7 +812,7 @@ public class AuctionManager {
 
             for (User user : snapshot.getUsers()) {
                 this.userMap.put(user.getId(), user);
-            }
+            } // Nạp danh sách User
             for (Auction auction : snapshot.getAuctions()) {
                 Auction previous = this.auctionMap.put(auction.getId(), auction);
                 if (previous != null && previous != auction) {
@@ -894,7 +825,7 @@ public class AuctionManager {
                 for (BidTransaction tx : auction.getBidHistory()) {
                     syncTrailingCounter(tx.getId(), txCounter);
                 }
-            }
+            } // Nạp danh sách phiên đấu giá
             this.walletTransactions.clear();
             this.walletTransactions.addAll(snapshot.getWalletTransactions());
             for (WalletTransaction wtx : this.walletTransactions) {
@@ -947,10 +878,6 @@ public class AuctionManager {
         }
     }
 
-    public String getStoragePath() {
-        return storagePath;
-    }
-
     public void setStoragePath(String storagePath) {
         if (storagePath != null && !storagePath.trim().isEmpty()) {
             this.storagePath = storagePath;
@@ -963,26 +890,5 @@ public class AuctionManager {
 
     public void setAutoSave(boolean autoSave) {
         this.autoSave = autoSave;
-    }
-
-    public FileStorageService getStorageService() {
-        return storageService;
-    }
-
-    public void setStorageService(FileStorageService storageService) {
-        if (storageService != null) {
-            this.storageService = storageService;
-            this.transactionStorageService = new TransactionStorageService(this.storageService);
-        }
-    }
-
-    public TransactionStorageService getTransactionStorageService() {
-        return transactionStorageService;
-    }
-
-    public void setTransactionStorageService(TransactionStorageService transactionStorageService) {
-        if (transactionStorageService != null) {
-            this.transactionStorageService = transactionStorageService;
-        }
     }
 }

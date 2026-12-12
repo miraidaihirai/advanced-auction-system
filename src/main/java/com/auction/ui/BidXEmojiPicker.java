@@ -123,10 +123,6 @@ public final class BidXEmojiPicker {
     private BidXEmojiPicker() {
     }
 
-    public static List<EmojiDef> allEmojis() {
-        return EMOJIS;
-    }
-
     /**
      * Dựng TextFlow kết hợp văn bản và emoji màu sắc nét 3D cho bong bóng chat.
      */
