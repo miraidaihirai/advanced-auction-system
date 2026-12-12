@@ -685,10 +685,13 @@ public class HomeController implements SessionAware {
     }
 
     private void setActivePill(Button active) {
-        Button[] all = {pillAll, pillActive, pillWatches, pillElectronics, pillArt, pillVehicles, pillOther};
-        for (
-
-            b.ettylelas().remove("filter-pill-active");}}    if (active != null && !active.getStyleClass().contains("filter-pill-active")) {
+        Button[] all = { pillAll, pillActive, pillWatches, pillElectronics, pillArt, pillVehicles, pillOther };
+        for (Button b : all) {
+            if (b != null) {
+                b.getStyleClass().remove("filter-pill-active");
+            }
+        }
+        if (active != null && !active.getStyleClass().contains("filter-pill-active")) {
             active.getStyleClass().add("filter-pill-active");
         }
     }
@@ -719,11 +722,6 @@ public class HomeController implements SessionAware {
         if (clientSession != null && clientSession.isConnected()) {
             clientSession.getClient().withdrawWallet(amount, bankDestination);
         }
-    }
-
-    @FXML
-    public void handleQuickTopUp() {
-        handleOpenDeposit();
     }
 
     @FXML
@@ -922,9 +920,6 @@ public class HomeController implements SessionAware {
 
     // Giữ các phương thức cũ để tương thích ngược nếu class phụ còn gọi
     public void hideOverLay() {
-    }
-
-    public void showProductDetailsOverlay(Item product) {
     }
 
     public void addNewAuctionCard(Item product, LocalDateTime endTime) {

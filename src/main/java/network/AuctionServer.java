@@ -166,18 +166,6 @@ public class AuctionServer implements AuctionObserver {
         return Collections.unmodifiableSet(activeClients);
     }
 
-    public ClientHandler findClientByUserId(String userId) {
-        if (userId == null) {
-            return null;
-        }
-        for (ClientHandler client : activeClients) {
-            if (client.getCurrentUser() != null && userId.equals(client.getCurrentUser().getId())) {
-                return client;
-            }
-        }
-        return null;
-    }
-
     @Override
     public void onNewBid(Auction auction, BidTransaction bid) {
     }
@@ -254,10 +242,6 @@ public class AuctionServer implements AuctionObserver {
 
     public boolean isRunning() {
         return running;
-    }
-
-    public int getDefaultClientTimeoutMs() {
-        return defaultClientTimeoutMs;
     }
 
     public void setDefaultClientTimeoutMs(int defaultClientTimeoutMs) {

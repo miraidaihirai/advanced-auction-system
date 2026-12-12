@@ -133,22 +133,6 @@ public class ProductCardController {
         }
     }
 
-    public void setAuctionData(AuctionSummary auction) {
-        if (auction == null) {
-            return;
-        }
-        this.auctionSummary = auction;
-        lblId.setText(auction.auctionId());
-        lblName.setText(auction.itemId());
-        lblCategory.setText(FormatUtils.categoryLabel(FormatUtils.detectCategory(null, auction.itemId())));
-        lblPrice.setText(FormatUtils.formatVnd(auction.currentPrice()));
-        String leader = auction.highestBidderId();
-        lblBids.setText((leader == null || "NONE".equalsIgnoreCase(leader)) ? "0 Bids" : "Top: " + leader);
-        lblTime.setText("Đang diễn ra");
-        ProductImageService.loadIntoImageView(imgProduct, auction.auctionId(), auction.itemId(), null, 238, 152, 12);
-        applyStatusBadge(auction.status());
-    }
-
     public void refreshCountdown() {
         if (auctionDetail == null || lblTime == null) {
             return;

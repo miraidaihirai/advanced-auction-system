@@ -22,12 +22,6 @@ public final class FormatUtils {
         return nf.format(Math.round(amount)) + " đ";
     }
 
-    public static String formatNumber(double amount) {
-        NumberFormat nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
-        nf.setMaximumFractionDigits(0);
-        return nf.format(Math.round(amount));
-    }
-
     public static String formatSignedVnd(double amount) {
         String sign = amount >= 0 ? "+" : "-";
         return sign + formatVnd(Math.abs(amount));
@@ -152,18 +146,6 @@ public final class FormatUtils {
             case "PAID" -> "badge-paid";
             case "CANCELED" -> "badge-rejected";
             default -> "badge-muted";
-        };
-    }
-
-    public static String roleLabel(String role) {
-        if (role == null) {
-            return "USER";
-        }
-        return switch (role.toUpperCase(Locale.ROOT)) {
-            case "BIDDER" -> "BIDDER • NGƯỜI ĐẤU GIÁ";
-            case "SELLER" -> "SELLER • NGƯỜI BÁN";
-            case "ADMIN" -> "ADMIN • KIỂM DUYỆT VIÊN";
-            default -> role;
         };
     }
 }

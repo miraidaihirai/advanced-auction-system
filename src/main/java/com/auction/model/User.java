@@ -28,13 +28,6 @@ public abstract class User implements Serializable {
         return balance;
     }
 
-    public synchronized void setBalance(double balance) {
-        if (!Double.isFinite(balance) || balance < 0) {
-            throw new IllegalArgumentException("Balance must be a non-negative finite number");
-        }
-        this.balance = balance;
-    }
-
     public synchronized void addBalance(double amount) {
         if (!Double.isFinite(amount) || amount <= 0) {
             throw new IllegalArgumentException("Amount to add must be positive");

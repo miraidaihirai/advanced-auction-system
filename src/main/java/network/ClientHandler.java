@@ -22,7 +22,6 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -1048,20 +1047,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         return currentUser;
     }
 
-    public Set<String> getSubscribedAuctions() {
-        return Collections.unmodifiableSet(subscribedAuctions);
-    }
-
     public boolean isSubscribed(String auctionId) {
         return subscribedAuctions.contains(auctionId);
     }
 
     public boolean isRunning() {
         return running;
-    }
-
-    public int getSoTimeout() {
-        return soTimeoutMillis;
     }
 
     public void setSoTimeout(int timeoutMillis) {
