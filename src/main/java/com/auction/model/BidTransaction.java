@@ -9,9 +9,9 @@ import java.time.LocalDateTime;
 public class BidTransaction implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String id;
-    private String auctionId;
-    private String bidderId;
+    private final String id;
+    private final String auctionId;
+    private final String bidderId;
     private double amount;
     private LocalDateTime timestamp;
 
