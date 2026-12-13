@@ -397,7 +397,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         this.stepPrice = detail.stepPrice() > 0 ? detail.stepPrice() : 500_000.0;
         this.highestBidderId = detail.highestBidderId() != null ? detail.highestBidderId() : "NONE";
         this.currentStatus = detail.status() != null ? detail.status() : "RUNNING";
-        this.endTimeMillis = detail.endTimeMillis() > 0 ? detail.endTimeMillis() : (System.currentTimeMillis() + 300_000L);
+        long syncedEnd = detail.effectiveEndTimeMillis() > 0 ? detail.effectiveEndTimeMillis() : detail.endTimeMillis();
+        this.endTimeMillis = syncedEnd > 0 ? syncedEnd : (System.currentTimeMillis() + 300_000L);
 
         Platform.runLater(() -> {
             lblRoomTitle.setText(itemName);

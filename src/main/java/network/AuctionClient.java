@@ -689,6 +689,11 @@ public class AuctionClient {
             throw new IllegalArgumentException("Invalid AUCTION_FULL");
         }
         String specs = parts.length > 17 ? parts[17] : "";
+        long serverEndTimeMillis = Long.parseLong(parts[10]);
+        long serverNowMillis = (parts.length > 18 && !parts[18].isBlank()) ? Long.parseLong(parts[18]) : 0L;
+        long effectiveEndTimeMillis = (serverNowMillis > 0 && serverEndTimeMillis > 0)
+                ? (System.currentTimeMillis() + Math.max(0L, serverEndTimeMillis - serverNowMillis))
+                : serverEndTimeMillis;
         return new AuctionDetail(
                 parts[0],
                 parts[1],
@@ -700,14 +705,15 @@ public class AuctionClient {
                 Double.parseDouble(parts[7].replace(',', '.')),
                 parts[8],
                 parts[9],
-                Long.parseLong(parts[10]),
+                serverEndTimeMillis,
                 Long.parseLong(parts[11]),
                 Integer.parseInt(parts[12]),
                 "1".equals(parts[13]),
                 parts[14],
                 parts[15],
                 parts[16],
-                specs);
+                specs,
+                effectiveEndTimeMillis);
     }
 
     private WalletTxDTO parseWalletTxLine(String line) {

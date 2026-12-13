@@ -50,6 +50,10 @@ public class RegisterController implements SessionAware {
     @FXML
     private PasswordField txtConfirmPassword;
     @FXML
+    private TextField hostField;
+    @FXML
+    private TextField portField;
+    @FXML
     private ProgressBar pwdStrengthBar;
     @FXML
     private Label lblPwdStrength;
@@ -221,8 +225,16 @@ public class RegisterController implements SessionAware {
             this.clientSession.getClient().removeListener(registerListener);
         }
         this.clientSession = session;
-        if (this.clientSession != null && this.clientSession.getClient() != null) {
-            this.clientSession.getClient().addListener(registerListener);
+        if (this.clientSession != null) {
+            if (hostField != null) {
+                hostField.setText(this.clientSession.getHost());
+            }
+            if (portField != null) {
+                portField.setText(String.valueOf(this.clientSession.getPort()));
+            }
+            if (this.clientSession.getClient() != null) {
+                this.clientSession.getClient().addListener(registerListener);
+            }
         }
         if (promoShowcase != null) {
             promoShowcase.startLoop();
@@ -288,22 +300,56 @@ public class RegisterController implements SessionAware {
             return;
         }
 
+        String host = hostField != null && hostField.getText() != null ? hostField.getText().trim() : clientSession.getHost();
+        if (host.isEmpty()) {
+            errorRegister.setStyle("-fx-text-fill: #FB7185; -fx-font-size: 12.5px; -fx-font-weight: bold;");
+            errorRegister.setText("Vui lòng nhập địa chỉ máy chủ (Host).");
+            BidXAnimations.shake(registerCard);
+            return;
+        }
+        int port;
+        try {
+            String portStr = portField != null && portField.getText() != null
+                    ? portField.getText().trim()
+                    : String.valueOf(clientSession.getPort());
+            port = Integer.parseInt(portStr);
+            if (port <= 0 || port > 65535) {
+                throw new NumberFormatException("Port out of range");
+            }
+        } catch (NumberFormatException e) {
+            errorRegister.setStyle("-fx-text-fill: #FB7185; -fx-font-size: 12.5px; -fx-font-weight: bold;");
+            errorRegister.setText("Cổng kết nối phải là số nguyên từ 1 đến 65535.");
+            BidXAnimations.shake(registerCard);
+            return;
+        }
+
+        final String finalHost = host;
+        final int finalPort = port;
+
         registerInProgress = true;
         btnRegister.setDisable(true);
         errorRegister.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12.5px; -fx-font-weight: bold;");
-        errorRegister.setText("Đang khởi tạo tài khoản " + selectedRole + " trên BidX Server...");
+        errorRegister.setText("Đang kết nối tới " + finalHost + ":" + finalPort + " để khởi tạo " + selectedRole + "...");
 
         Thread worker = new Thread(() -> {
             try {
-                clientSession.connect();
-                clientSession.getClient().addListener(registerListener);
+                boolean endpointChanged = !finalHost.equals(clientSession.getHost())
+                        || finalPort != clientSession.getPort();
+                if (endpointChanged) {
+                    clientSession.getClient().removeListener(registerListener);
+                    clientSession.reconnectEndpoint(finalHost, finalPort);
+                    clientSession.getClient().addListener(registerListener);
+                } else {
+                    clientSession.connect();
+                    clientSession.getClient().addListener(registerListener);
+                }
                 clientSession.getClient().register(userId, displayName, password, selectedRole);
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     registerInProgress = false;
                     btnRegister.setDisable(false);
                     errorRegister.setStyle("-fx-text-fill: #FB7185; -fx-font-size: 12.5px; -fx-font-weight: bold;");
-                    errorRegister.setText("Không thể kết nối máy chủ BidX. Hãy chạy start-server.bat trước!");
+                    errorRegister.setText("Không thể kết nối máy chủ " + finalHost + ":" + finalPort + ". Hãy chạy start-server.bat trước!");
                     BidXAnimations.shake(registerCard);
                 });
             }
