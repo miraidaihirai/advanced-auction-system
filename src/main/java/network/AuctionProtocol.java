@@ -116,7 +116,7 @@ public final class AuctionProtocol {
         String winner = a.getHighestBidderId() != null ? a.getHighestBidderId() : "NONE";
         String safeSellerName = (sellerName != null && !sellerName.isBlank()) ? sellerName : a.getSellerId();
         return String.format(Locale.US,
-                "%s%s|%s|%s|%s|%s|%.2f|%.2f|%.2f|%s|%s|%d|%d|%d|%s|%s|%s|%s|%s",
+                "%s%s|%s|%s|%s|%s|%.2f|%.2f|%.2f|%s|%s|%d|%d|%d|%s|%s|%s|%s|%s|%d",
                 AUCTION_FULL_PREFIX,
                 sanitizeField(a.getId()),
                 sanitizeField(a.getItemId()),
@@ -135,7 +135,8 @@ public final class AuctionProtocol {
                 sanitizeField(a.getImageKey()),
                 sanitizeField(a.getRejectionReason()),
                 sanitizeField(a.getDescription()),
-                sanitizeField(a.getItemSpecs()));
+                sanitizeField(a.getItemSpecs()),
+                System.currentTimeMillis());
     }
 
     public static String formatWalletTransaction(WalletTransaction tx) {

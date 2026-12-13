@@ -103,6 +103,17 @@
                 <PasswordField fx:id="txtConfirmPassword" promptText="Nhập lại mật khẩu..." styleClass="bidx-input" onAction="#Register"/>
             </VBox>
 
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Máy chủ (Host)" styleClass="text-subtle" style="-fx-font-size: 11px; -fx-font-weight: bold;"/>
+                    <TextField fx:id="hostField" text="localhost" styleClass="bidx-input" style="-fx-padding: 8 10 8 10; -fx-font-size: 12px;"/>
+                </VBox>
+                <VBox spacing="4" prefWidth="94">
+                    <Label text="Cổng" styleClass="text-subtle" style="-fx-font-size: 11px; -fx-font-weight: bold;"/>
+                    <TextField fx:id="portField" text="8888" styleClass="bidx-input" style="-fx-padding: 8 10 8 10; -fx-font-size: 12px;"/>
+                </VBox>
+            </HBox>
+
             <Label fx:id="errorRegister" text="" wrapText="true" style="-fx-text-fill: #FB7185; -fx-font-size: 12.5px; -fx-font-weight: bold;"/>
 
             <Button fx:id="btnRegister" text="KHỞI TẠO TÀI KHOẢN BIDX" onAction="#Register" maxWidth="Infinity" styleClass="btn-fire"/>
