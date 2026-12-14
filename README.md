@@ -1,47 +1,66 @@
-# BidX — Luxury Realtime Online Auction System
+# BidX — Hệ Thống Đấu Giá Trực Tuyến Thời Gian Thực (LTNC)
 
 [![Java CI with Maven](https://github.com/miraidaihirai/advanced-auction-system/actions/workflows/maven.yml/badge.svg)](https://github.com/miraidaihirai/advanced-auction-system/actions/workflows/maven.yml)
 ![Java](https://img.shields.io/badge/Java-21-blue)
-![Maven](https://img.shields.io/badge/Maven-3.9+-blue)
+![Maven](https://img.shields.io/badge/Maven-3.6+-blue)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21-blue)
-![Tests](https://img.shields.io/badge/Tests-128%20Passing-brightgreen)
-![Storage](https://img.shields.io/badge/Storage-Serialization%20%26%20SQLite-blue)
+![Tests](https://img.shields.io/badge/Tests-124%20Passing-brightgreen)
+![Storage](https://img.shields.io/badge/Storage-Java%20Serialization-blue)
 
-**BidX** is a desktop client-server online auction platform built with Java 21, JavaFX 21, and multi-threaded TCP Sockets. The platform implements strict 3-role workflows (**Bidder**, **Seller**, and **Admin**): Sellers submit auction room requests, Admins review and approve/reject listings onto the live marketplace, Bidders compete in realtime with manual bids or PriorityQueue Auto-Bidding protected by Anti-Sniping (+30s), and winning auction proceeds settle automatically into the Seller's wallet with full bank deposit/withdrawal management.
+---
 
-## Team Members
+## 1. Mô tả bài toán và phạm vi hệ thống
 
-| Member | Role in Demo | Sample Account |
-| --- | --- | --- |
-| **Tuấn Đại** | Seller | `SELLER-01` |
-| **Phạm Trường** | Seller | `SELLER-02` |
-| **Xuân Thắng** | Bidder | `BIDDER-01` |
-| **Huy Hưng** | Bidder | `BIDDER-02` |
-| **BidX Admin** | Admin | `ADMIN-01` |
+**BidX** là hệ thống đấu giá trực tuyến thời gian thực theo mô hình **Client–Server** trên nền tảng desktop, được xây dựng bằng **Java 21**, **JavaFX 21** và **Multi-threaded TCP Socket**.
 
-*(All sample accounts use password `password123`.)*
+### Bài toán giải quyết
+Trong các phiên đấu giá trực tuyến có nhiều người tham gia đồng thời, hệ thống cần đảm bảo:
+- **Tính nhất quán dữ liệu khi tranh chấp (Concurrent Bidding)**: nhiều Bidder đặt giá cùng lúc không gây lost update hoặc race condition.
+- **Cập nhật thời gian thực (Realtime Update)**: mọi biến động giá, người dẫn đầu, gia hạn giờ, trạng thái phiên và tin nhắn phòng đấu giá được đồng bộ tức thì tới tất cả Client.
+- **Phân quyền chặt chẽ theo vai trò (3 Roles)** ở cả giao diện lẫn phía Server:
+  - **Seller (Người bán)**: gửi yêu cầu mở phòng đấu giá (`OPEN`), theo dõi doanh thu trực tiếp, nhận thanh toán tự động và rút tiền từ ví.
+  - **Admin (Quản trị viên)**: duyệt (`RUNNING`) hoặc từ chối (`CANCELED`) yêu cầu tạo phòng, giám sát/đóng phiên trực tiếp, kiểm soát người dùng và dòng tiền.
+  - **Bidder (Người mua)**: duyệt sàn đấu giá, đặt giá thủ công hoặc cấu hình **Auto-Bid**, trò chuyện trong phòng, nạp/rút ví và thanh toán phiên thắng.
 
-## Tech Stack
+### Phạm vi hệ thống
+- Ứng dụng Desktop Client–Server chạy trên mạng cục bộ (`localhost` hoặc LAN qua địa chỉ `Host:Port` tùy chỉnh ngay trên UI).
+- Vòng đời phiên đấu giá đầy đủ 5 trạng thái: `OPEN` → `RUNNING` → `FINISHED` → `PAID` (hoặc `CANCELED`).
+- Lưu trữ bền vững trạng thái hệ thống (tài khoản, phiên đấu giá, lịch sử đặt giá, giao dịch ví, lịch sử chat) bằng **Java Object Serialization** (`data/auction_data.ser`).
 
-- **Language & Runtime**: Java 21
-- **Build & Packaging**: Maven 3.6+, `maven-shade-plugin` (standalone Fat JAR `target/OnlineAuctionApp.jar`)
-- **Desktop UI**: JavaFX 21 (FXML, CSS Dark Luxury / Light Ivory theme switcher, 60 FPS Canvas Promo Showcase, SVG vector icons, synthesized audio effects)
-- **Networking**: Multi-threaded TCP Socket Server (`AuctionServer`, `ClientHandler`) & `AuctionClient` with structured UTF-8 line protocol (`AuctionProtocol`) and 20s heartbeat `PING`/`PONG`
+### Thành viên nhóm & Tài khoản mẫu
+
+| Thành viên | Vai trò trong demo | Tài khoản mẫu | Mật khẩu |
+| --- | --- | --- | --- |
+| **Tuấn Đại** | Seller | `SELLER-01` | `password123` |
+| **Phạm Trường** | Seller | `SELLER-02` | `password123` |
+| **Xuân Thắng** | Bidder | `BIDDER-01` | `password123` |
+| **Huy Hưng** | Bidder | `BIDDER-02` | `password123` |
+| **BidX Admin** | Admin | `ADMIN-01` | `password123` |
+
+---
+
+## 2. Công nghệ sử dụng, môi trường chạy và yêu cầu cài đặt
+
+### Công nghệ & Kiến trúc
+- **Ngôn ngữ & Runtime**: Java 21 (`maven.compiler.release = 21`)
+- **Build & Đóng gói**: Apache Maven 3.6+, `maven-shade-plugin` (đóng gói Fat JAR `target/OnlineAuctionApp.jar`), `javafx-maven-plugin`
+- **Giao diện Desktop (UI)**: JavaFX 21 (FXML, CSS hỗ trợ chuyển đổi 2 chế độ **Dark Luxury / Light Ivory**, `LineChart` biến động giá realtime, Canvas animation 60 FPS, SVG icons, hiệu ứng âm thanh)
+- **Mạng (Networking)**: Multi-threaded TCP Socket (`AuctionServer`, `ClientHandler`, `AuctionClient`), giao thức dòng UTF-8 có cấu trúc (`AuctionProtocol`), cơ chế **Heartbeat `PING`/`PONG` mỗi 20 giây** và đồng bộ thời gian đếm ngược theo đồng hồ Server
 - **Design Patterns**:
   - **Singleton**: `AuctionManager`
   - **Factory Method**: `ItemFactory` (`ElectronicsFactory`, `ArtFactory`, `VehicleFactory`)
-  - **Observer Pattern (over TCP Sockets)**: `AuctionSubject`, `AuctionObserver`, realtime `NOTIFY` broadcasts
-- **Concurrency Control**: `ReentrantLock(true)` fair lock on `Auction`, `ConcurrentHashMap`, `CopyOnWriteArrayList`, `PriorityQueue` Auto-Bidding, atomic `synchronized` wallet debit/credit
-- **Persistence**: Java Object Serialization (`data/auction_data.ser`) and SQLite JDBC (`sqlite-jdbc`)
-- **Testing & CI/CD**: JUnit 5 (128 unit, protocol, workflow & concurrency stress tests), JaCoCo coverage, GitHub Actions
+  - **Observer Pattern (qua TCP Socket)**: `AuctionSubject`, `AuctionObserver` phát sự kiện `NOTIFY` realtime
+- **Xử lý đồng thời (Concurrency)**: `ReentrantLock(true)` (fair lock) trong `Auction.placeBid()`, `ConcurrentHashMap`, `CopyOnWriteArrayList`, `PriorityQueue` cho Auto-Bidding, khóa đồng bộ nguyên tử cho cộng/trừ ví
+- **Lưu trữ dữ liệu**: Java Object Serialization (`FileStorageService`, `AuctionDataSnapshot` → `data/auction_data.ser`)
+- **Kiểm thử & Chất lượng mã nguồn**: JUnit 5 (**124 test cases**), Checkstyle (`maven-checkstyle-plugin`), JaCoCo Coverage, GitHub Actions CI
 
-## Installation Requirements
+### Yêu cầu cài đặt môi trường
+- **JDK 21** trở lên
+- **Apache Maven 3.6** trở lên
+- **Git**
+- Hệ điều hành hỗ trợ JavaFX 21 (Windows / Linux / macOS)
 
-- JDK 21 or newer
-- Maven 3.6 or newer
-- Git
-
-Check your environment:
+Kiểm tra môi trường trước khi chạy:
 
 ```bash
 java -version
@@ -49,143 +68,47 @@ mvn -version
 git --version
 ```
 
-## Project Structure
+---
+
+## 3. Cấu trúc thư mục và các module chính
 
 ```text
 .
-|-- src/
-|   |-- main/
-|   |   |-- java/
-|   |   |   |-- com/auction/
-|   |   |   |   |-- exceptions/    Custom domain exceptions (AuctionClosed, Authentication, InvalidBid)
-|   |   |   |   |-- item/          Item hierarchy (Electronics, Art, Vehicle) & ItemFactory
-|   |   |   |   |-- manager/       AuctionManager (Singleton state, approval, settlement, wallet, auto-bid)
-|   |   |   |   |-- model/         Auction, User, Bidder, Seller, Admin, BidTransaction,
-|   |   |   |   |                  AutoBidConfig, WalletTransaction, ChatMessage
-|   |   |   |   |-- observer/      AuctionSubject & AuctionObserver interfaces
-|   |   |   |   |-- session/       ClientSession (socket lifecycle, per-user isolation, heartbeat)
-|   |   |   |   |-- storage/       AuctionDataSnapshot, FileStorageService, TransactionStorageService
-|   |   |   |   `-- ui/            JavaFX controllers & components (App, Launcher, ViewManager,
-|   |   |   |                      LogIn, Register, Home, AuctionRoom, SellerDashboard, AdminDashboard,
-|   |   |   |                      AddProductCard, ProductCard, BidXWalletPanel, BidXEmojiPicker,
-|   |   |   |                      BidXPromoShowcase, BidXAnimations, ThemeManager, NotificationManager,
-|   |   |   |                      ProductImageService, SoundEffects, SvgIcons, FormatUtils)
-|   |   |   `-- network/           AuctionServer, ClientHandler, AuctionClient, AuctionProtocol,
-|   |   |                          AuctionDetail, AuctionSummary, UserProfile, WalletTxDTO, ChatMessageDTO
-|   |   `-- resources/com/auction/
-|   |       |-- css/               bidx-theme.css (Dark Luxury) & bidx-light.css (Light Ivory)
-|   |       |-- fxml/              LogIn, Register, Home, AuctionRoom, SellerDashboard,
-|   |       |                      AdminDashboard, ProductCard
-|   |       `-- images/            BidX 3D brand logo + 22 studio product photographs
-|   `-- test/java/                 128 JUnit 5 unit, workflow, persistence & concurrency stress tests
-|-- data/                          Persistent serialized state (`auction_data.ser`) & uploaded images
-|-- start-server.bat               1-click Windows script to start BidX Socket Server
-|-- start-client.bat               1-click Windows script to start BidX JavaFX Client
-|-- pom.xml                        Maven build & Fat JAR shade configuration
-|-- TASKS.md                       Team task division & progress tracking
-`-- README.md
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   ├── com/auction/
+│   │   │   │   ├── Main.java            Điểm khởi chạy CLI dự phòng
+│   │   │   │   ├── exceptions/          Ngoại lệ nghiệp vụ (AuctionClosed, Authentication, InvalidBid)
+│   │   │   │   ├── item/                Phân cấp sản phẩm (Item, Electronics, Art, Vehicle) & factory/
+│   │   │   │   ├── manager/             AuctionManager (Singleton quản lý phiên, duyệt, thanh toán, ví, auto-bid)
+│   │   │   │   ├── model/               Auction, User, Bidder, Seller, Admin, BidTransaction,
+│   │   │   │   │                        AutoBidConfig, WalletTransaction, ChatMessage
+│   │   │   │   ├── observer/            AuctionSubject & AuctionObserver (cơ chế thông báo realtime)
+│   │   │   │   ├── session/             ClientSession (quản lý vòng đời socket, phiên đăng nhập, heartbeat)
+│   │   │   │   ├── storage/             AuctionDataSnapshot, FileStorageService (lưu/khôi phục .ser)
+│   │   │   │   └── ui/                  JavaFX App, Launcher, ViewManager, Controllers (LogIn, Register,
+│   │   │   │                            Home, AuctionRoom, SellerDashboard, AdminDashboard, CreateRoomUI,
+│   │   │   │                            ProductCard, ProductDetails) & UI helpers (ThemeManager, WalletPanel,
+│   │   │   │                            EmojiPicker, PromoShowcase, Animations, SoundEffects, SvgIcons)
+│   │   │   └── network/                 AuctionServer, ClientHandler, AuctionClient, AuctionProtocol,
+│   │   │                                DTOs (AuctionDetail, AuctionSummary, UserProfile, WalletTxDTO, ChatMessageDTO)
+│   │   └── resources/com/auction/
+│   │       ├── css/                     bidx-theme.css (Dark Luxury), bidx-light.css (Light Ivory) & các stylesheet màn hình
+│   │       ├── fxml/                    9 tệp giao diện FXML (LogIn, Register, Home, AuctionRoom, SellerDashboard,
+│   │       │                            AdminDashboard, CreateAuctionRoom, ProductCard, ProductDetailsView)
+│   │       └── images/                  Logo BidX + 22 ảnh sản phẩm mẫu
+│   └── test/java/                       21 lớp kiểm thử (124 JUnit 5 test cases: unit, workflow, persistence, stress)
+├── config/checkstyle/                   Cấu hình Checkstyle kiểm tra chuẩn code
+├── data/                                Dữ liệu lưu trữ bền vững (`auction_data.ser`) & ảnh tải lên
+├── start-server.bat                     Script khởi động nhanh Server trên Windows
+├── start-client.bat                     Script khởi động nhanh Client trên Windows
+├── pom.xml                              Cấu hình Maven, Checkstyle, JaCoCo và Shade Fat JAR
+├── TASKS.md                             Phân công nhiệm vụ & tiến độ nhóm
+└── README.md
 ```
 
-## Data Storage & Persistence Configuration
-
-The server automatically restores saved data from `data/auction_data.ser` on startup, or initializes the default 4-member team + Admin and **22 live luxury auctions across 5 categories (`Siêu Xe`, `Đồng hồ cổ`, `Đồ điện tử`, `Nghệ thuật`, `Khác`) + 2 pending Seller requests**.
-
-Auto-save is triggered automatically whenever:
-- A user registers.
-- A Seller submits an auction request or Admin approves/rejects it.
-- A bid is placed (manual or Auto-Bid) or an auction transitions to `FINISHED` / `PAID`.
-- A wallet deposit (`TOPUP`), withdrawal (`WITHDRAW`), or automatic auction settlement (`PAYOUT_RECEIVED`) executes.
-- A room chat message is sent.
-
-To reset to fresh sample data, delete `data/auction_data.ser` before starting the server.
-
-## Build And Test
-
-Run commands from the repository root:
-
-```bash
-# Run full test suite (all 128 unit, role-workflow, persistence & stress tests)
-mvn clean test
-
-# Full build, test, Fat JAR packaging, and JaCoCo coverage report
-mvn clean verify
-```
-
-Packaging generates the standalone Fat JAR at `target/OnlineAuctionApp.jar` (~23 MB) bundling JavaFX 21 runtime, SQLite JDBC driver, stylesheets, and all 23 studio image assets.
-
-## Run Server And Client
-
-Required startup order:
-
-1. Start the **BidX Server** on port `8888`.
-2. Launch one or more **BidX Clients** (Bidder, Seller, Admin can connect simultaneously).
-
-### Option 1: 1-Click Scripts (Windows)
-
-- Double-click [start-server.bat](start-server.bat) to start the Socket Server.
-- Double-click [start-client.bat](start-client.bat) to launch the JavaFX Client (auto-builds if needed, instant launch via Fat JAR).
-
-### Option 2: Command Line
-
-Terminal 1 — Server (`localhost:8888`):
-
-```bash
-java -cp target/OnlineAuctionApp.jar network.AuctionServer
-```
-
-Terminal 2 — Client:
-
-```bash
-java -jar target/OnlineAuctionApp.jar
-```
-
-*(Alternatively: `mvn javafx:run`)*
-
-## Demo Accounts
-
-Sample accounts loaded on initial server startup (default password: `password123`):
-
-| Role | Account ID | Display Name | Initial Balance | Permissions |
-| --- | --- | --- | --- | --- |
-| **Bidder** | `BIDDER-01` | Xuân Thắng | 500,000,000 đ | Browse approved rooms, place bids, Auto-Bid, Deposit/Withdraw wallet, Live Chat |
-| **Bidder** | `BIDDER-02` | Huy Hưng | 500,000,000 đ | Competing bidder, Deposit/Withdraw wallet, Live Chat |
-| **Seller** | `SELLER-01` | Tuấn Đại | 0 đ | Submit auction room requests, monitor live rooms, receive automatic payouts & withdraw to bank |
-| **Seller** | `SELLER-02` | Phạm Trường | 0 đ | Submit auction room requests, monitor live rooms, receive automatic payouts & withdraw to bank |
-| **Admin** | `ADMIN-01` | BidX Admin | 0 đ | Approve/reject Seller requests, supervise/force-close live rooms, audit users & platform cashflow |
-
-Seeded live catalog spans **22 auctions across 5 categories**:
-- **Siêu Xe (5)**: Rolls-Royce Phantom VIII Bespoke, Lamborghini Aventador SVJ Giallo, Ferrari SF90 Stradale Rosso Corsa, Mercedes-AMG G63 Matte Black Edition, Porsche 911 Classic Silver.
-- **Đồng hồ cổ (4)**: Rolex Cosmograph Daytona 18K Gold, Audemars Piguet Royal Oak Blue Dial, Đồng Hồ Skeleton Tourbillon, Đồng Hồ Cơ Thụy Sĩ Vintage.
-- **Đồ điện tử (4)**: MacBook Pro 16 M4 Max Space Black, Tai Nghe Hi-End Focal Utopia Carbon, Máy Ảnh Film Cổ Leica M3, Laptop Dell XPS 15 OLED.
-- **Nghệ thuật (4)**: Đàn Grand Piano Steinway & Sons Model D, Tượng Đồng Mạ Vàng Khổng Tước Khai Phú, Tranh Sơn Dầu Hoàng Hôn Biển, Bình Sứ Thanh Hoa Thế Kỷ 19.
-- **Khác (5)**: Nhẫn Kim Cương Tự Nhiên 3.5 Carat GIA, Túi Hermès Birkin 30 Da Cá Sấu Cognac, Rượu Whisky Chivas Regal Collector Edition, Nước Hoa Hoàng Gia Oud Amber Extrait, Bộ Cờ Vua Hoàng Gia Đá Cẩm Thạch Ý.
-
-## Key Features
-
-- **Strict 3-Role Workflow (UI + Server Enforced)**:
-  - **Seller**: submits room requests (`OPEN`, awaiting Admin review), uploads or selects studio photos, cannot place bids.
-  - **Admin**: approves (`APPROVE_AUCTION` → `RUNNING`) or rejects/cancels (`REJECT_AUCTION` → `CANCELED` with reason), supervises live rooms, audits wallets & cashflow.
-  - **Bidder**: browses approved listings, places bids with dynamic scaled quick-bid chips, configures Auto-Bid, pays won auctions.
-- **Automatic Settlement & Fintech Wallet Hub**:
-  - When a live auction finishes with a winner, the winning amount transfers automatically from Bidder to Seller wallet (idempotent, never double-credited on `PAY`).
-  - Full **Deposit (`TOPUP`) & Bank Withdrawal (`WITHDRAW`)** interface for both Bidder and Seller with atomic overdraft protection and live transaction ledger.
-- **Realtime Bidding Engine**:
-  - Fair `ReentrantLock(true)` on `Auction.placeBid()` eliminating lost updates and race conditions.
-  - `PriorityQueue` **Auto-Bidding** and **Anti-Sniping (+30s)** extension on last-30-second bids.
-  - Realtime price `LineChart`, Glassmorphism Toast notifications, confetti celebrations, and bid shockwaves.
-- **Persistent Live Room Chat & 3D Color Emoji Picker**:
-  - Room messages persist on the server (`CHAT_HISTORY`) across logouts, account switches, and server restarts.
-  - Messenger-style searchable **48-emoji full-color 3D picker** + floating live room reactions.
-- **Luxury Dual-Theme Desktop UI**:
-  - Instant **Dark Luxury ↔ Light Ivory** theme switcher (`ThemeManager`) across all 6 screens.
-  - 60 FPS animated `BidXPromoShowcase` canvas on Login & Register screens.
-  - Multi-angle product gallery (`Toàn cảnh`, `Cận cảnh`, `Góc trái`, `Góc phải`) strictly locked to each item's real studio photo.
-- **Testing & Quality**:
-  - **128 automated JUnit 5 tests** covering domain models, serialization, protocol, role/wallet/chat workflows (`BidXRoleWorkflowTest`), and concurrency stress (`ServerConcurrencyStressTest`).
-
-## System Architecture
-
-### Class Diagram
+### Kiến trúc hệ thống (Class Diagram & Workflow)
 
 ```mermaid
 classDiagram
@@ -199,15 +122,9 @@ classDiagram
         +addBalance(double)
         +deductBalance(double) boolean
     }
-    class Bidder {
-        +Bidder(id, name, pass)
-    }
-    class Seller {
-        +Seller(id, name, pass)
-    }
-    class Admin {
-        +Admin(id, name, pass)
-    }
+    class Bidder
+    class Seller
+    class Admin
     User <|-- Bidder
     User <|-- Seller
     User <|-- Admin
@@ -222,17 +139,6 @@ classDiagram
     class ItemFactory {
         <<abstract>>
         +createItem() Item
-    }
-    class Electronics {
-        -int warrantyPeriod
-    }
-    class Art {
-        -String artist
-        -String medium
-    }
-    class Vehicle {
-        -String make
-        -int year
     }
     Item <|-- Electronics
     Item <|-- Art
@@ -251,9 +157,6 @@ classDiagram
         -double currentPrice
         -Status status
         -ReentrantLock lock
-        -List~BidTransaction~ bidHistory
-        -List~ChatMessage~ chatHistory
-        -Map~String, AutoBidConfig~ autoBids
         +placeBid(BidTransaction) boolean
         +approveAndStart(Duration)
         +rejectRequest(String)
@@ -266,17 +169,8 @@ classDiagram
     Auction o--> ChatMessage
     Auction --> AuctionObserver : notifies
 
-    class WalletTransaction {
-        -String id
-        -String userId
-        -Type type
-        -double amount
-        -double balanceAfter
-    }
-
     class AuctionManager {
         <<Singleton>>
-        -static AuctionManager instance
         +getInstance()$ AuctionManager
         +submitAuctionRequest(...) Auction
         +approveAuctionRequest(...) Auction
@@ -284,9 +178,8 @@ classDiagram
         +placeBid(...) boolean
         +configureAutoBid(...)
         +settleAuctionFunds(Auction)
-        +topUpWallet(userId, amount, channel) double
-        +withdrawWallet(userId, amount, dest) double
-        +recordChatMessage(...) ChatMessage
+        +topUpWallet(...) double
+        +withdrawWallet(...) double
         +saveState()
         +loadState()
     }
@@ -312,8 +205,6 @@ classDiagram
     ClientHandler ..> AuctionManager
 ```
 
-### Core Role & Settlement Workflow
-
 ```mermaid
 sequenceDiagram
     participant S as Seller (Tuấn Đại)
@@ -321,27 +212,142 @@ sequenceDiagram
     participant SV as AuctionServer / Manager
     participant B as Bidder (Xuân Thắng / Huy Hưng)
 
-    S->>SV: REQUEST_AUCTION (item, price, step, image)
+    S->>SV: REQUEST_AUCTION (sản phẩm, giá khởi điểm, bước giá, ảnh)
     SV-->>S: SUCCESS REQUEST_AUCTION (status = OPEN)
     SV-->>A: NOTIFY CATALOG_REFRESH
 
     A->>SV: APPROVE_AUCTION (auctionId)
     SV-->>A: SUCCESS APPROVE_AUCTION (status = RUNNING)
-    SV-->>B: NOTIFY CATALOG_REFRESH (Live on Marketplace)
+    SV-->>B: NOTIFY CATALOG_REFRESH (Hiển thị trên sàn)
 
     B->>SV: JOIN + CHAT_HISTORY + BID / AUTOBID
-    SV-->>B: NOTIFY BID (realtime price & chart update)
-    SV-->>S: NOTIFY BID (live revenue monitor)
+    SV-->>B: NOTIFY BID (cập nhật giá & biểu đồ realtime)
+    SV-->>S: NOTIFY BID (cập nhật doanh thu trực tiếp)
 
-    Note over SV: Timer ends (Anti-Sniping +30s if last-30s bid) or Admin CLOSE
-    SV->>SV: settleAuctionFunds() — Bidder(-price) -> Seller(+price)
+    Note over SV: Hết giờ (Anti-Sniping +20s nếu bid trong 10s cuối) hoặc Admin đóng phiên
+    SV->>SV: settleAuctionFunds() — Trừ ví Bidder -> Cộng ví Seller
     SV-->>B: NOTIFY WINNER
-    SV-->>S: NOTIFY SELLER (+revenue in Seller Wallet)
+    SV-->>S: NOTIFY SELLER (+doanh thu vào ví Seller)
 
-    S->>SV: WITHDRAW (amount, bankAccount)
-    SV-->>S: SUCCESS WITHDRAW (updated balance + WalletTransaction)
+    S->>SV: WITHDRAW (số tiền, tài khoản ngân hàng)
+    SV-->>S: SUCCESS WITHDRAW (cập nhật số dư & lịch sử ví)
 ```
 
-## Documentation
+---
 
-- [Project task assignment and roadmap](TASKS.md)
+## 4. Câu lệnh dòng lệnh để build, kiểm thử và chạy chương trình
+
+Thực thi các lệnh sau từ thư mục gốc của repository:
+
+### Build, Checkstyle & Kiểm thử
+```bash
+# Chạy Checkstyle và toàn bộ 124 bài kiểm thử JUnit 5
+mvn clean test
+
+# Build, chạy test và đóng gói Fat JAR tại target/OnlineAuctionApp.jar
+mvn clean package
+
+# Chạy đầy đủ build + test + Fat JAR + báo cáo độ phủ JaCoCo
+mvn clean verify
+```
+
+### Chạy Server bằng dòng lệnh
+```bash
+# Cách 1: Chạy từ Fat JAR (khuyên dùng sau khi đã mvn clean package)
+java -cp target/OnlineAuctionApp.jar network.AuctionServer
+
+# Cách 2: Chạy trực tiếp từ target/classes (sau khi mvn compile)
+java -cp target/classes network.AuctionServer
+```
+
+### Chạy Client bằng dòng lệnh
+```bash
+# Cách 1: Chạy nhanh từ Fat JAR (có thể mở nhiều cửa sổ Client cùng lúc)
+java -jar target/OnlineAuctionApp.jar
+
+# Cách 2: Chạy qua Maven JavaFX plugin
+mvn javafx:run
+```
+
+*(Trên Windows, có thể chạy nhanh bằng cách nhấp đúp [start-server.bat](start-server.bat) và [start-client.bat](start-client.bat).)*
+
+---
+
+## 5. Hướng dẫn chạy Server/Client theo thứ tự cụ thể
+
+> **Lưu ý quan trọng**: Luôn khởi động **Server trước**, sau đó mới khởi động một hoặc nhiều **Client**.
+
+### Bước 1: Biên dịch và đóng gói mã nguồn
+Mở Terminal tại thư mục gốc dự án và chạy:
+```bash
+mvn clean package
+```
+Lệnh này kiểm tra Checkstyle, chạy 124 unit/integration/stress tests và tạo file `target/OnlineAuctionApp.jar` đồng bộ hoàn toàn với mã nguồn mới nhất.
+
+### Bước 2: Khởi động BidX Server (Terminal 1)
+```bash
+java -cp target/OnlineAuctionApp.jar network.AuctionServer
+```
+Khi thành công, console hiển thị:
+```text
+AUCTION SOCKET SERVER STARTED ON PORT 8888
+```
+Server tự động nạp dữ liệu từ `data/auction_data.ser`. Nếu file chưa tồn tại, hệ thống tự khởi tạo 5 tài khoản mẫu và **22 phiên đấu giá mẫu thuộc 5 danh mục** (`Siêu Xe`, `Đồng hồ cổ`, `Đồ điện tử`, `Nghệ thuật`, `Khác`) cùng 2 yêu cầu chờ duyệt.
+*(Để reset về dữ liệu mẫu ban đầu, xóa file `data/auction_data.ser` trước khi bật Server.)*
+
+### Bước 3: Khởi động nhiều BidX Client (Terminal 2, Terminal 3, ...)
+Mở thêm 2–3 cửa sổ Terminal khác và chạy lệnh sau ở mỗi cửa sổ để mô phỏng nhiều người dùng cùng lúc:
+```bash
+java -jar target/OnlineAuctionApp.jar
+```
+
+### Bước 4: Kết nối và đăng nhập kiểm thử luồng nghiệp vụ
+1. Tại màn hình **Đăng nhập / Đăng ký**, kiểm tra ô **Host / Port** (mặc định `localhost` và `8888`, có thể đổi sang IP LAN của máy chạy Server).
+2. Đăng nhập các vai trò trên các cửa sổ Client khác nhau (mật khẩu chung `password123`):
+   - **Client 1 (`SELLER-01`)**: Tạo yêu cầu mở phòng đấu giá mới → theo dõi trạng thái chờ duyệt.
+   - **Client 2 (`ADMIN-01`)**: Vào Admin Dashboard → duyệt (`Approve`) yêu cầu của Seller để phòng lên sàn (`RUNNING`).
+   - **Client 3 (`BIDDER-01`)** & **Client 4 (`BIDDER-02`)**: Vào phòng đấu giá → đặt giá thủ công, bật **Auto-Bid**, thử **Anti-Sniping** trong 10 giây cuối, nhắn tin realtime và kiểm tra quyết toán ví tự động sau khi kết thúc phiên.
+
+---
+
+## 6. Danh sách chức năng đã hoàn thành
+
+### Phân quyền & Nghiệp vụ 3 vai trò (UI + Server)
+- [x] **Đăng ký / Đăng nhập / Đăng xuất** với cấu hình `Host:Port` trực tiếp trên giao diện và quản lý phiên độc lập (`ClientSession`).
+- [x] **Seller**: Tạo yêu cầu mở phòng đấu giá (`REQUEST_AUCTION`), chọn ảnh sản phẩm/nhập thông số (`itemSpecs`), theo dõi phòng đang chạy, nhận tiền tự động khi phiên kết thúc và rút tiền về ngân hàng.
+- [x] **Admin**: Xem danh sách yêu cầu chờ duyệt, phê duyệt (`APPROVE_AUCTION` → `RUNNING`) hoặc từ chối kèm lý do (`REJECT_AUCTION` → `CANCELED`), giám sát/đóng phiên trực tiếp, kiểm soát danh sách người dùng và dòng tiền.
+- [x] **Bidder**: Duyệt sàn theo danh mục/tìm kiếm, xem chi tiết sản phẩm, đặt giá nhanh theo bước giá, cấu hình **Auto-Bid**, xem lịch sử đấu giá và thanh toán.
+
+### Động cơ đấu giá thời gian thực & Xử lý đồng thời
+- [x] **Concurrent Bidding an toàn luồng**: Dùng fair lock `ReentrantLock(true)` trên từng `Auction`, xử lý nhiều yêu cầu đặt giá đồng thời không bị ghi đè/sai giá.
+- [x] **Auto-Bidding (`PriorityQueue`)**: Tự động nâng giá hộ Bidder theo mức trần (`maxPrice`) đã cấu hình.
+- [x] **Anti-Sniping (+20s trong 10s cuối)**: Khi có lượt đặt giá mới trong 10 giây cuối cùng của phiên, hệ thống tự động gia hạn thêm 20 giây và đồng bộ đồng hồ đếm ngược tới toàn bộ Client.
+- [x] **Realtime Broadcast & Đồng bộ thời gian**: Đẩy cập nhật giá, biểu đồ `LineChart`, thông báo người thắng và đồng bộ `serverNowMillis` tránh lệch đồng hồ giữa các máy Client.
+- [x] **Heartbeat & Xử lý mất kết nối**: Cơ chế `PING`/`PONG` mỗi 20 giây tự phát hiện và dọn dẹp kết nối chết.
+
+### Ví điện tử, Quyết toán & Trò chuyện trực tuyến
+- [x] **Tự động quyết toán (`settleAuctionFunds`)**: Tự động trừ tiền ví Bidder thắng và cộng vào ví Seller (đảm bảo idempotent, kiểm tra số dư khả dụng / reserved balance tránh mua khi không đủ tiền).
+- [x] **Quản lý Ví (`BidXWalletPanel`)**: Nạp tiền (`TOPUP`), rút tiền ngân hàng (`WITHDRAW`) có kiểm tra chống thấu chi và lưu lịch sử giao dịch (`WALLET_HISTORY`).
+- [x] **Chat trực tuyến bền vững & Emoji**: Chat realtime trong từng phòng đấu giá, lưu lịch sử (`CHAT_HISTORY`) qua nhiều lần đăng nhập/khởi động lại Server, tích hợp bộ chọn 48 Emoji.
+
+### Giao diện, Lưu trữ & Kiểm thử
+- [x] **Giao diện JavaFX Dual-Theme**: Chuyển đổi tức thì **Dark Luxury ↔ Light Ivory**, lưới sản phẩm responsive 4 thẻ/hàng, thông báo Toast và hiệu ứng âm thanh.
+- [x] **Lưu trữ bền vững tự động**: Tự động lưu `data/auction_data.ser` sau mọi thao tác quan trọng (đăng ký, tạo/duyệt phòng, đặt giá, thanh toán, nạp/rút ví, chat).
+- [x] **Kiểm thử tự động & CI**: **124 test cases JUnit 5** (unit, protocol, role workflow, persistence, concurrency stress test) + Checkstyle (0 lỗi) + GitHub Actions.
+
+---
+
+## 7. Video Demo
+
+- **Link YouTube Video Demo**: [https://www.youtube.com/watch?v=qlAVYRaEhqM](https://www.youtube.com/watch?v=qlAVYRaEhqM)
+
+Video trình bày đầy đủ quá trình chạy thực tế hệ thống:
+1. Khởi động `AuctionServer` và kết nối đồng thời nhiều `AuctionClient`.
+2. Luồng nghiệp vụ hoàn chỉnh giữa **Seller – Admin – Bidder**.
+3. Các tình huống kỹ thuật trọng tâm: **Concurrent Bidding**, **Realtime Update**, **Auto-Bidding**, **Anti-Sniping (+20s trong 10s cuối)**, xử lý lỗi hợp lệ/số dư, quyết toán ví tự động và lưu trữ bền vững.
+
+---
+
+## Tài liệu liên quan
+
+- [Phân công công việc & tiến độ nhóm (TASKS.md)](TASKS.md)

@@ -87,6 +87,10 @@ public final class AuctionProtocol {
     public static final String USER_ROW_PREFIX = "USER_ROW ";
     public static final String CHAT_ROW_PREFIX = "CHAT_ROW ";
 
+    /**
+     * Làm sạch chuỗi trước khi ghép vào bản tin giao thức:
+     * thay '|' bằng '/' (tránh vỡ dấu phân cách cột) và bỏ xuống dòng (tránh vỡ dòng TCP).
+     */
     public static String sanitizeField(String raw) {
         if (raw == null) {
             return "";
@@ -94,6 +98,10 @@ public final class AuctionProtocol {
         return raw.replace("|", "/").replace("\r", " ").replace("\n", " ").trim();
     }
 
+    /**
+     * Đóng gói thông tin hồ sơ của user hiện tại (phản hồi lệnh PROFILE).
+     * Định dạng: PROFILE_DATA id|role|balance|name
+     */
     public static String formatProfileData(User user) {
         return String.format(Locale.US, "%s%s|%s|%.2f|%s",
                 PROFILE_DATA_PREFIX,
@@ -103,6 +111,10 @@ public final class AuctionProtocol {
                 sanitizeField(user.getName()));
     }
 
+    /**
+     * Đóng gói một dòng user trong danh sách người dùng cho admin (phản hồi lệnh LIST_USERS).
+     * Định dạng: USER_ROW id|name|role|balance
+     */
     public static String formatUserRow(User user) {
         return String.format(Locale.US, "%s%s|%s|%s|%.2f",
                 USER_ROW_PREFIX,
@@ -112,6 +124,10 @@ public final class AuctionProtocol {
                 user.getBalance());
     }
 
+    /**
+     * Đóng gói đầy đủ thông tin một phiên đấu giá gửi về Client (phản hồi lệnh LIST_FULL).
+     * Định dạng: AUCTION_FULL id|itemId|sellerId|sellerName|category|start|current|step|winner|status|endTime|duration|bidCount|settled(1/0)|imageKey|rejectionReason|description|itemSpecs
+     */
     public static String formatAuctionFull(Auction a, String sellerName) {
         String winner = a.getHighestBidderId() != null ? a.getHighestBidderId() : "NONE";
         String safeSellerName = (sellerName != null && !sellerName.isBlank()) ? sellerName : a.getSellerId();
@@ -139,6 +155,10 @@ public final class AuctionProtocol {
                 System.currentTimeMillis());
     }
 
+    /**
+     * Đóng gói một dòng lịch sử giao dịch ví (phản hồi lệnh WALLET_HISTORY).
+     * Định dạng: WALLET_TX id|userId|counterpartyId|auctionId|itemName|type|amount|balanceAfter|timestamp
+     */
     public static String formatWalletTransaction(WalletTransaction tx) {
         return String.format(Locale.US, "%s%s|%s|%s|%s|%s|%s|%.2f|%.2f|%s",
                 WALLET_TX_PREFIX,
@@ -153,6 +173,10 @@ public final class AuctionProtocol {
                 tx.getTimestamp().toString());
     }
 
+    /**
+     * Tạo bản tin thông báo chat realtime trong phòng đấu giá (broadcast khi có lệnh CHAT).
+     * Định dạng: NOTIFY CHAT auctionId|senderId|senderName|role|message
+     */
     public static String formatChatNotification(
             String auctionId,
             String senderId,
@@ -168,6 +192,10 @@ public final class AuctionProtocol {
                 sanitizeField(message));
     }
 
+    /**
+     * Đóng gói một dòng lịch sử chat của phiên đấu giá (phản hồi lệnh CHAT_HISTORY).
+     * Định dạng: CHAT_ROW auctionId|senderId|senderName|role|timestamp|message
+     */
     public static String formatChatHistoryRow(ChatMessage msg) {
         return String.format("%s%s|%s|%s|%s|%s|%s",
                 CHAT_ROW_PREFIX,

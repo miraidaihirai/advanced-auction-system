@@ -1,8 +1,5 @@
 package com.auction.model;
 
-import com.auction.model.Admin;
-import com.auction.model.Auction;
-import com.auction.model.BidTransaction;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,4 +29,3 @@ class AdminTest {
         assertDoesNotThrow(() -> admin.onAuctionClosed(auction));
     }
 }
-
