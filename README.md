@@ -104,7 +104,6 @@ git --version
 ├── start-server.bat                     Script khởi động nhanh Server trên Windows
 ├── start-client.bat                     Script khởi động nhanh Client trên Windows
 ├── pom.xml                              Cấu hình Maven, Checkstyle, JaCoCo và Shade Fat JAR
-├── TASKS.md                             Phân công nhiệm vụ & tiến độ nhóm
 └── README.md
 ```
 
@@ -345,9 +344,3 @@ Video trình bày đầy đủ quá trình chạy thực tế hệ thống:
 1. Khởi động `AuctionServer` và kết nối đồng thời nhiều `AuctionClient`.
 2. Luồng nghiệp vụ hoàn chỉnh giữa **Seller – Admin – Bidder**.
 3. Các tình huống kỹ thuật trọng tâm: **Concurrent Bidding**, **Realtime Update**, **Auto-Bidding**, **Anti-Sniping (+20s trong 10s cuối)**, xử lý lỗi hợp lệ/số dư, quyết toán ví tự động và lưu trữ bền vững.
-
----
-
-## Tài liệu liên quan
-
-- [Phân công công việc & tiến độ nhóm (TASKS.md)](TASKS.md)
