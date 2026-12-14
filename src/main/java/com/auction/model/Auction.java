@@ -362,6 +362,7 @@ public class Auction implements AuctionSubject, Serializable {
      * lúc.
      */
     public boolean placeBid(BidTransaction bid) {
+        List<AuctionObserver> observersToNotify;
         lock.lock();
         try {
             if (bid == null || bid.getBidderId() == null || bid.getBidderId().isBlank()) {
@@ -384,7 +385,7 @@ public class Auction implements AuctionSubject, Serializable {
             // Lượt đầu chỉ cần >= giá khởi điểm, các lượt sau phải >= giá hiện tại + bước
             // giá
             double minRequired = (bidHistory.isEmpty()) ? startPrice : (currentPrice + stepPrice);
-            if (bid.getAmount() < minRequired) {
+            if (!Double.isFinite(minRequired) || bid.getAmount() < minRequired) {
                 throw new InvalidBidException(String.format(
                         "Bid amount %.2f is below the minimum required %.2f", bid.getAmount(), minRequired));
             }
@@ -413,11 +414,19 @@ public class Auction implements AuctionSubject, Serializable {
                 }
             }
 
-            notifyObservers(bid);
-            return true;
+            observersToNotify = new ArrayList<>(observers);
         } finally {
             lock.unlock();
         }
+
+        for (AuctionObserver observer : observersToNotify) {
+            try {
+                observer.onNewBid(this, bid);
+            } catch (Exception e) {
+                System.err.printf("[Observer Error] %s: %s%n", observer.getClass().getSimpleName(), e.getMessage());
+            }
+        }
+        return true;
     }
 
     @Override
@@ -652,6 +661,55 @@ public class Auction implements AuctionSubject, Serializable {
                 return true;
             }
             return false;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Hoàn tác cờ quyết toán nếu trừ tiền ví người thắng thất bại để có thể thử lại.
+     */
+    public void releasePayoutSettlement() {
+        lock.lock();
+        try {
+            this.payoutSettled = false;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Hủy timer và chuyển trạng thái sang CANCELED khi phiên bị xóa khỏi hệ thống.
+     */
+    public void markDeleted() {
+        lock.lock();
+        try {
+            if (finishTask != null && !finishTask.isDone()) {
+                finishTask.cancel(false);
+            }
+            this.finishTask = null;
+            this.status = Status.CANCELED;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Đọc nguyên tử số tiền đang tạm giữ của một Bidder trên phiên này dưới 1 lần khóa.
+     */
+    public double getReservedAmountForBidder(String bidderId) {
+        if (bidderId == null || bidderId.isBlank()) {
+            return 0.0;
+        }
+        lock.lock();
+        try {
+            if (!bidderId.equals(highestBidderId)) {
+                return 0.0;
+            }
+            if (status == Status.RUNNING || (status == Status.FINISHED && !payoutSettled)) {
+                return currentPrice;
+            }
+            return 0.0;
         } finally {
             lock.unlock();
         }

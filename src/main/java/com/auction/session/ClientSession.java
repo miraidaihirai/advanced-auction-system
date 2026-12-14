@@ -64,6 +64,11 @@ public class ClientSession {
             if (oldClient.isConnected()) {
                 oldClient.disconnect();
             }
+            this.currentUser = null;
+            this.activeUserId = null;
+            this.auctionCache.clear();
+            this.favoriteAuctionIds.clear();
+            this.recentNotifications.clear();
             this.host = newHost;
             this.port = newPort;
             this.auctionClient = new AuctionClient(newHost, newPort);
@@ -128,6 +133,7 @@ public class ClientSession {
         if (nextId == null || !nextId.equals(this.activeUserId)) {
             recentNotifications.clear();
             favoriteAuctionIds.clear();
+            auctionCache.clear();
         }
         this.currentUser = currentUser;
         this.activeUserId = nextId;
@@ -162,10 +168,10 @@ public class ClientSession {
         return auctionId != null && favoriteAuctionIds.contains(auctionId);
     }
 
-    public void addNotificationLog(String entry) { // lưu 1 dòng thông báo mới vào lịch sử
+    public synchronized void addNotificationLog(String entry) { // lưu 1 dòng thông báo mới vào lịch sử
         if (currentUser != null && entry != null && !entry.isBlank()) {
             recentNotifications.add(0, entry);
-            if (recentNotifications.size() > 30) {
+            while (recentNotifications.size() > 30) {
                 recentNotifications.remove(recentNotifications.size() - 1);
             }
         }

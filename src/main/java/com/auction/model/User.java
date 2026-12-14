@@ -21,7 +21,7 @@ public abstract class User implements Serializable {
         this.id = id;
         this.setName(name);
         this.setPassword(password);
-        this.balance = Math.max(0.0, initialBalance);
+        this.balance = (Double.isFinite(initialBalance) && initialBalance > 0.0) ? initialBalance : 0.0;
     }
 
     public synchronized double getBalance() {
@@ -29,7 +29,7 @@ public abstract class User implements Serializable {
     }
 
     public synchronized void addBalance(double amount) {
-        if (!Double.isFinite(amount) || amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0 || !Double.isFinite(this.balance + amount)) {
             throw new IllegalArgumentException("Amount to add must be positive");
         }
         this.balance += amount;

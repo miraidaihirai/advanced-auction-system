@@ -42,7 +42,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
     private BufferedReader in;
     private PrintWriter out;
 
-    private User currentUser;
+    private volatile User currentUser;
     private final Set<String> subscribedAuctions = ConcurrentHashMap.newKeySet();
     private volatile boolean running = true;
     private final AtomicBoolean closed = new AtomicBoolean(false);
@@ -1040,10 +1040,14 @@ public class ClientHandler implements Runnable, AuctionObserver {
             }
         } catch (IOException ignored) {
         }
-        if (out != null) {
-            out.close();
+        synchronized (this) {
+            if (out != null) {
+                out.close();
+            }
         }
-        System.out.printf("[ClientHandler] Client %s closed and cleaned up%n", getClientInfo());
+        String clientLabel = getClientInfo();
+        currentUser = null;
+        System.out.printf("[ClientHandler] Client %s closed and cleaned up%n", clientLabel);
     }
 
     public User getCurrentUser() {
@@ -1069,7 +1073,11 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
 
     public String getClientInfo() {
-        return currentUser != null ? currentUser.getId() : socket.getRemoteSocketAddress().toString();
+        User u = currentUser;
+        if (u != null) {
+            return u.getId();
+        }
+        return socket.getRemoteSocketAddress() != null ? socket.getRemoteSocketAddress().toString() : "unknown";
     }
 
     private void sendBidError(String reason) {

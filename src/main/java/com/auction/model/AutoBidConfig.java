@@ -15,7 +15,7 @@ public class AutoBidConfig implements Serializable, Comparable<AutoBidConfig> {
     private final long registeredAtNanos;
 
     public AutoBidConfig(String bidderId, double maxBid, double increment) {
-        this(bidderId, maxBid, increment, System.nanoTime());
+        this(bidderId, maxBid, increment, System.currentTimeMillis());
     }
 
     public AutoBidConfig(String bidderId, double maxBid, double increment, long registeredAtNanos) {
