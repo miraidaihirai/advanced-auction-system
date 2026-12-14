@@ -29,7 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Xử lý kết nối của từng Client trên một luồng riêng, đồng thời nhận sự kiện từ các phiên đấu giá để đẩy về Client.
+ * Xử lý kết nối của từng Client trên một luồng riêng, đồng thời nhận sự kiện từ
+ * các phiên đấu giá để đẩy về Client.
  */
 public class ClientHandler implements Runnable, AuctionObserver {
 
@@ -286,8 +287,8 @@ public class ClientHandler implements Runnable, AuctionObserver {
             return;
         }
 
-        subscribedAuctions.add(auctionId);
-        auction.addObserver(this);
+        subscribedAuctions.add(auctionId); // ghi nhớ Client này đang ở phòng auctionId nào
+        auction.addObserver(this); // đăng ký chính ClientHandler này làm observer của auction
         sendMessage(AuctionProtocol.formatSuccess(AuctionProtocol.CMD_JOIN,
                 String.format(Locale.US, "%s %s %.2f %.2f %s",
                         auction.getId(),
@@ -877,7 +878,8 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
         String auctionId = fields[0].trim();
         String message = fields[1].trim();
-        // Lưu tin nhắn thảo luận thực (không lưu hiệu ứng reaction bay tạm) để người vào sau / đổi tài khoản vẫn thấy
+        // Lưu tin nhắn thảo luận thực (không lưu hiệu ứng reaction bay tạm) để người
+        // vào sau / đổi tài khoản vẫn thấy
         if (!message.startsWith("REACT:")) {
             AuctionManager.getInstance().recordChatMessage(
                     auctionId,
@@ -936,7 +938,8 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
 
     /**
-     * Đẩy thông báo khi phiên kết thúc: gửi tin riêng cho người thắng/người bán và tin chung cho phòng.
+     * Đẩy thông báo khi phiên kết thúc: gửi tin riêng cho người thắng/người bán và
+     * tin chung cho phòng.
      */
     @Override
     public void onAuctionClosed(Auction auction) {

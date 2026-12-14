@@ -15,12 +15,11 @@ public class WalletTransaction implements Serializable {
         AUCTION_PAYMENT, // trừ từ ví Bidder
         TOP_UP, // nạp tiền vào ví
         WITHDRAW, // rút tiền từ ví về ngân hàng
-        REFUND // hoàn tiền
     }
 
     private final String id;
     private final String userId;
-    private final String counterpartyId;
+    private final String counterpartyId; // mã người thắng(0) / mã người bán(1) / kênh nạp(2) / ngân hàng(3)
     private final String auctionId;
     private final String itemName; // mô tả giao dịch (vd "Nạp tiền vào ví...")
     private final Type type;

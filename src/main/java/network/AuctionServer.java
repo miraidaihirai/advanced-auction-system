@@ -80,7 +80,7 @@ public class AuctionServer implements AuctionObserver {
 
         try {
             while (running) {
-                Socket clientSocket = serverSocket.accept();
+                Socket clientSocket = serverSocket.accept(); // chờ bắt tay 3 bước
                 System.out.printf("[AuctionServer] New connection from: %s%n", clientSocket.getRemoteSocketAddress());
 
                 ClientHandler handler = new ClientHandler(clientSocket, this, defaultClientTimeoutMs);
@@ -109,7 +109,7 @@ public class AuctionServer implements AuctionObserver {
                 }
             }
         }, "auction-server-main");
-        serverThread.setDaemon(true);
+        serverThread.setDaemon(true); // tự động tắt luồng khi luồng chính kết thúc
         serverThread.start();
     }
 
@@ -127,7 +127,6 @@ public class AuctionServer implements AuctionObserver {
         System.out.println("[AuctionServer] Stopping server...");
 
         AuctionManager manager = AuctionManager.getInstance();
-        manager.removeGlobalObserver(this);
         if (manager.isAutoSave()) {
             manager.saveState();
         }
@@ -342,7 +341,8 @@ public class AuctionServer implements AuctionObserver {
     }
 
     /**
-     * Chọn ngẫu nhiên 2-3 phiên danh mục VEHICLES đã kết thúc (FINISHED/PAID) đưa về trạng thái OPEN chờ Admin duyệt.
+     * Chọn ngẫu nhiên 2-3 phiên danh mục VEHICLES đã kết thúc (FINISHED/PAID) đưa
+     * về trạng thái OPEN chờ Admin duyệt.
      */
     static int reopenRandomDemoVehicles(AuctionManager manager) {
         return reopenRandomDemoVehicles(manager, new Random());

@@ -21,13 +21,13 @@
   <StackPane fx:id="imgWrap" styleClass="card-img-wrap" minWidth="0" prefHeight="142" maxHeight="142">
     <ImageView fx:id="imgProduct" fitWidth="208" fitHeight="142" preserveRatio="false"/>
     <Label fx:id="lblStatusBadge" text="● LIVE" styleClass="badge-live"
-                           StackPane.alignment="TOP_LEFT">
+                                                                                                                                                                                                                                                                                                                                                                                                                       StackPane.alignment="TOP_LEFT">
       <StackPane.margin>
         <Insets top="8" left="8"/>
       </StackPane.margin>
     </Label>
     <Button fx:id="btnFavorite" onAction="#handleToggleFavorite" styleClass="card-fav-btn"
-                            StackPane.alignment="TOP_RIGHT">
+                                                                                                                                                                                                                                                                                                                                                                                                                        StackPane.alignment="TOP_RIGHT">
       <StackPane.margin>
         <Insets top="8" right="8"/>
       </StackPane.margin>
@@ -41,7 +41,7 @@
       <Label fx:id="lblId" text="AUC-001" style="-fx-text-fill: #64748B; -fx-font-size: 10.5px; -fx-font-weight: bold;"/>
     </HBox>
     <Label fx:id="lblName" text="Đồng Hồ Cơ Thụy Sĩ Vintage Gold" styleClass="card-title"
-                           wrapText="true" minHeight="38" maxHeight="40"/>
+                                                                                                                                                                                                                                                                                                                                                                                                                       wrapText="true" minHeight="38" maxHeight="40"/>
   </VBox>
   <!-- Price -->
   <VBox spacing="1">
@@ -56,5 +56,5 @@
   </HBox>
   <!-- Primary CTA Button -->
   <Button fx:id="btnBid" text="ĐẶT GIÁ" onAction="#handleOpenRoom"
-                  maxWidth="Infinity" styleClass="btn-card-bid"/>
+                                                                                                                                                                                                                maxWidth="Infinity" styleClass="btn-card-bid"/>
 </VBox>

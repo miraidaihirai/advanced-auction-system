@@ -14,52 +14,75 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import com.auction.model.BidTransaction;
 
 /**
- * Kết nối Socket phía Client tới AuctionServer: gửi lệnh thao tác và lắng nghe thông báo realtime.
+ * Kết nối Socket phía Client tới AuctionServer: gửi lệnh thao tác và lắng nghe
+ * thông báo realtime.
  */
 public class AuctionClient {
 
+    /**
+     * Interface callback để AuctionClient đẩy dữ liệu và sự kiện realtime lên lớp
+     * UI/Controller.
+     */
     public interface AuctionEventListener {
+        /** Được gọi khi phòng đấu giá có lượt đặt giá mới (NOTIFY BID). */
         void onBidUpdate(String auctionId, double newPrice, String bidderId, String itemId);
 
+        /** Được gọi khi phiên đấu giá kết thúc (NOTIFY CLOSED). */
         default void onAuctionClosed(String auctionId, double finalPrice, String winnerId) {
         }
 
+        /** Được gọi khi user hiện tại thắng phiên đấu giá (NOTIFY WINNER). */
         default void onWinnerNotification(String auctionId, double finalPrice, String itemId) {
         }
 
+        /** Được gọi khi phiên của người bán kết thúc (NOTIFY SELLER). */
         default void onSellerNotification(String auctionId, double finalPrice, String winnerId, String itemId) {
         }
 
+        /** Được gọi khi phiên đấu giá đã thanh toán xong (NOTIFY PAID). */
         default void onAuctionPaid(String auctionId, double finalPrice, String winnerId) {
         }
 
+        /**
+         * Được gọi khi nhận đủ danh sách lịch sử đặt giá của một phiên
+         * (HISTORY_BEGIN..END).
+         */
         default void onHistoryReceived(String auctionId, List<BidTransaction> history) {
         }
 
+        /** Được gọi với mọi dòng bản tin thô từ Server (SUCCESS, ERROR, PONG...). */
         default void onMessageReceived(String rawMessage) {
         }
 
+        /** Được gọi khi mất kết nối bất ngờ với Server. */
         default void onDisconnected() {
         }
 
+        /** Được gọi khi nhận đủ danh sách tóm tắt các phiên đấu giá (LIST). */
         default void onAuctionListReceived(List<AuctionSummary> auctions) {
         }
 
+        /** Được gọi khi nhận thông tin hồ sơ user hiện tại (PROFILE_DATA). */
         default void onProfileReceived(UserProfile profile) {
         }
 
+        /** Được gọi khi nhận đủ danh sách chi tiết các phiên đấu giá (LIST_FULL). */
         default void onAuctionDetailsReceived(List<AuctionDetail> auctions) {
         }
 
+        /** Được gọi khi nhận đủ lịch sử giao dịch ví (WALLET_HISTORY). */
         default void onWalletHistoryReceived(List<WalletTxDTO> transactions) {
         }
 
+        /** Được gọi khi nhận đủ danh sách người dùng cho Admin (LIST_USERS). */
         default void onUsersListReceived(List<UserProfile> users) {
         }
 
+        /** Được gọi khi Server báo danh mục phiên đấu giá có thay đổi cần tải lại. */
         default void onCatalogRefresh() {
         }
 
+        /** Được gọi khi có tin nhắn chat mới trong phòng đấu giá (NOTIFY CHAT). */
         default void onChatMessageReceived(
                 String auctionId,
                 String senderId,
@@ -68,6 +91,7 @@ public class AuctionClient {
                 String message) {
         }
 
+        /** Được gọi khi nhận đủ lịch sử chat của một phòng đấu giá (CHAT_HISTORY). */
         default void onChatHistoryReceived(String auctionId, List<ChatMessageDTO> messages) {
         }
     }
@@ -82,21 +106,28 @@ public class AuctionClient {
 
     private final List<AuctionEventListener> listeners = new CopyOnWriteArrayList<>();
 
+    /** Khởi tạo Client với địa chỉ host và cổng port của AuctionServer. */
     public AuctionClient(String host, int port) {
         this.host = host;
         this.port = port;
     }
 
+    /** Đăng ký một listener (UI/Controller) để nhận sự kiện từ Server. */
     public void addListener(AuctionEventListener listener) {
         if (listener != null && !listeners.contains(listener)) {
             listeners.add(listener);
         }
     }
 
+    /** Hủy đăng ký listener (gọi khi đóng màn hình để tránh rò rỉ bộ nhớ). */
     public void removeListener(AuctionEventListener listener) {
         listeners.remove(listener);
     }
 
+    /**
+     * Sao chép toàn bộ listener sang một AuctionClient khác (hữu ích khi
+     * reconnect).
+     */
     public void copyListenersTo(AuctionClient target) {
         if (target == null || target == this) {
             return;
@@ -106,6 +137,9 @@ public class AuctionClient {
         }
     }
 
+    /**
+     * Mở kết nối TCP tới Server và khởi chạy luồng nền listenLoop để đọc phản hồi.
+     */
     public synchronized void connect() throws IOException {
         if (connected) {
             return;
@@ -121,6 +155,11 @@ public class AuctionClient {
         listenerThread.start();
     }
 
+    /**
+     * Vòng lặp chạy trên luồng nền: liên tục đọc từng dòng từ Server, gom các khối
+     * BEGIN..END,
+     * giải mã bản tin và phát sự kiện tới danh sách listeners.
+     */
     private void listenLoop() {
         List<BidTransaction> currentHistoryBuffer = null;
         String currentHistoryAuctionId = null;
@@ -158,15 +197,13 @@ public class AuctionClient {
                         currentAuctionBuffer.add(parseAuctionLine(line));
                     } catch (IllegalArgumentException e) {
                         System.err.println(
-                                "[AuctionClient] Dữ liệu phiên đấu giá không hợp lệ: " + line
-                        );
+                                "[AuctionClient] Dữ liệu phiên đấu giá không hợp lệ: " + line);
                     }
 
                 } else if (line.equals(AuctionProtocol.AUCTIONS_END)
                         && currentAuctionBuffer != null) {
 
-                    List<AuctionSummary> auctionList =
-                            List.copyOf(currentAuctionBuffer);
+                    List<AuctionSummary> auctionList = List.copyOf(currentAuctionBuffer);
 
                     for (AuctionEventListener listener : listeners) {
                         try {
@@ -414,6 +451,8 @@ public class AuctionClient {
             disconnect();
         }
     }
+
+    /** Giải mã một dòng "AUCTION ..." thành đối tượng tóm tắt AuctionSummary. */
     private AuctionSummary parseAuctionLine(String line) {
 
         String[] parts = line.trim().split("\\s+");
@@ -421,7 +460,8 @@ public class AuctionClient {
         if (parts.length < 7 || !parts[0].equals("AUCTION")) {
             throw new IllegalArgumentException("Sai định dạng AUCTION");
         }
-        // Định dạng: AUCTION <id> <tên sản phẩm...> <giá hiện tại> <bước giá> <người dẫn đầu> <trạng thái>
+        // Định dạng: AUCTION <id> <tên sản phẩm...> <giá hiện tại> <bước giá> <người
+        // dẫn đầu> <trạng thái>
         // Đếm ngược 4 trường cuối để lấy trọn tên sản phẩm có chứa dấu cách
         int currentPriceIndex = parts.length - 4;
 
@@ -432,18 +472,14 @@ public class AuctionClient {
                 java.util.Arrays.copyOfRange(
                         parts,
                         2,
-                        currentPriceIndex
-                )
-        );
+                        currentPriceIndex));
 
         try {
             double currentPrice = Double.parseDouble(
-                    parts[currentPriceIndex].replace(',', '.')
-            );
+                    parts[currentPriceIndex].replace(',', '.'));
 
             double stepPrice = Double.parseDouble(
-                    parts[currentPriceIndex + 1].replace(',', '.')
-            );
+                    parts[currentPriceIndex + 1].replace(',', '.'));
 
             String highestBidderId = parts[currentPriceIndex + 2];
             String status = parts[currentPriceIndex + 3];
@@ -454,16 +490,18 @@ public class AuctionClient {
                     currentPrice,
                     stepPrice,
                     highestBidderId,
-                    status
-            );
+                    status);
 
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(
-                    "Giá đấu không đúng định dạng", e
-            );
+                    "Giá đấu không đúng định dạng", e);
         }
     }
 
+    /**
+     * Gửi một dòng lệnh thô lên Server (tự loại bỏ ký tự xuống dòng để không vỡ
+     * giao thức).
+     */
     public synchronized void sendRaw(String command) {
         if (!connected || out == null) {
             throw new IllegalStateException("Client is not connected to server");
@@ -472,66 +510,86 @@ public class AuctionClient {
         out.println(sanitizedCommand);
     }
 
+    /** Gửi lệnh LOGIN để đăng nhập tài khoản. */
     public void login(String userId, String password) {
         sendRaw(String.format("%s %s %s", AuctionProtocol.CMD_LOGIN, userId, password));
     }
 
+    /** Gửi lệnh REGISTER để đăng ký tài khoản mới với vai trò chỉ định. */
     public void register(String userId, String name, String password, String role) {
         sendRaw(String.format("%s %s %s %s %s", AuctionProtocol.CMD_REGISTER, userId, name, password, role));
     }
 
+    /**
+     * Gửi lệnh JOIN để vào phòng đấu giá và nhận thông báo realtime của phiên đó.
+     */
     public void joinAuction(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_JOIN, auctionId));
     }
 
+    /** Gửi lệnh LEAVE để rời phòng đấu giá và ngừng nhận thông báo của phiên đó. */
     public void leaveAuction(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_LEAVE, auctionId));
     }
 
+    /** Gửi lệnh BID để đặt giá mới cho phiên đấu giá. */
     public void placeBid(String auctionId, double amount) {
         sendRaw(String.format(Locale.US, "%s %s %.2f", AuctionProtocol.CMD_BID, auctionId, amount));
     }
 
+    /** Gửi lệnh LIST để yêu cầu danh sách tóm tắt các phiên đấu giá. */
     public void requestList() {
         sendRaw(AuctionProtocol.CMD_LIST);
     }
 
+    /** Gửi lệnh INFO để xem thông tin hiện tại của một phiên đấu giá. */
     public void requestInfo(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_INFO, auctionId));
     }
 
+    /** Gửi lệnh HISTORY để lấy lịch sử đặt giá của một phiên đấu giá. */
     public void requestHistory(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_HISTORY, auctionId));
     }
 
+    /** Gửi lệnh PING (heartbeat) để giữ kết nối không bị timeout phía Server. */
     public void ping() {
         sendRaw(AuctionProtocol.CMD_PING);
     }
 
+    /** Gửi lệnh START để bắt đầu phiên đấu giá với thời lượng mặc định. */
     public void startAuction(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_START, auctionId));
     }
 
+    /** Gửi lệnh START để bắt đầu phiên đấu giá với thời lượng tùy chọn (giây). */
     public void startAuction(String auctionId, int durationSeconds) {
         sendRaw(String.format("%s %s %d", AuctionProtocol.CMD_START, auctionId, durationSeconds));
     }
 
+    /** Gửi lệnh CLOSE để đóng sớm một phiên đấu giá. */
     public void closeAuction(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_CLOSE, auctionId));
     }
 
+    /** Gửi lệnh PAY để thanh toán cho phiên đấu giá đã thắng. */
     public void payAuction(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_PAY, auctionId));
     }
 
+    /** Gửi lệnh PROFILE để lấy thông tin hồ sơ và số dư của user hiện tại. */
     public void requestProfile() {
         sendRaw(AuctionProtocol.CMD_PROFILE);
     }
 
+    /** Gửi lệnh LIST_FULL để lấy danh sách đầy đủ chi tiết mọi phiên đấu giá. */
     public void requestFullList() {
         sendRaw(AuctionProtocol.CMD_LIST_FULL);
     }
 
+    /**
+     * Gửi yêu cầu tạo phiên đấu giá mới (không kèm thông số kỹ thuật itemSpecs).
+     */
     public void requestAuction(
             String itemName,
             String category,
@@ -543,6 +601,10 @@ public class AuctionClient {
         requestAuction(itemName, category, startPrice, stepPrice, durationSeconds, imageKey, description, "");
     }
 
+    /**
+     * Gửi lệnh REQUEST_AUCTION để người bán đề xuất tạo phiên đấu giá mới (đầy đủ
+     * thông số).
+     */
     public void requestAuction(
             String itemName,
             String category,
@@ -564,6 +626,7 @@ public class AuctionClient {
         sendRaw(AuctionProtocol.CMD_REQUEST_AUCTION + " " + payload);
     }
 
+    /** Gửi lệnh UPDATE_AUCTION để chỉnh sửa thông tin phiên đấu giá chưa mở. */
     public void updateAuction(
             String auctionId,
             String itemName,
@@ -587,18 +650,25 @@ public class AuctionClient {
         sendRaw(AuctionProtocol.CMD_UPDATE_AUCTION + " " + payload);
     }
 
+    /** Gửi lệnh DELETE_AUCTION để xóa một phiên đấu giá. */
     public void deleteAuction(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_DELETE_AUCTION, AuctionProtocol.sanitizeField(auctionId)));
     }
 
+    /** Gửi lệnh APPROVE_AUCTION để Admin duyệt phiên với thời lượng đề xuất sẵn. */
     public void approveAuction(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_APPROVE_AUCTION, auctionId));
     }
 
+    /**
+     * Gửi lệnh APPROVE_AUCTION để Admin duyệt phiên và ghi đè thời lượng chạy
+     * (giây).
+     */
     public void approveAuction(String auctionId, long durationSeconds) {
         sendRaw(String.format("%s %s %d", AuctionProtocol.CMD_APPROVE_AUCTION, auctionId, durationSeconds));
     }
 
+    /** Gửi lệnh REJECT_AUCTION để Admin từ chối phiên đấu giá kèm lý do. */
     public void rejectAuction(String auctionId, String reason) {
         sendRaw(String.format("%s %s|%s",
                 AuctionProtocol.CMD_REJECT_AUCTION,
@@ -606,23 +676,31 @@ public class AuctionClient {
                 AuctionProtocol.sanitizeField(reason)));
     }
 
+    /**
+     * Gửi lệnh AUTOBID để bật tự động đặt giá tới mức trần maxBid với bước tăng
+     * increment.
+     */
     public void configureAutoBid(String auctionId, double maxBid, double increment) {
         sendRaw(String.format(Locale.US, "%s %s %.2f %.2f",
                 AuctionProtocol.CMD_AUTOBID, auctionId, maxBid, increment));
     }
 
+    /** Gửi lệnh AUTOBID_OFF để tắt tự động đặt giá cho phiên. */
     public void cancelAutoBid(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_AUTOBID_OFF, auctionId));
     }
 
+    /** Gửi lệnh WALLET_HISTORY để lấy lịch sử giao dịch ví của user hiện tại. */
     public void requestWalletHistory() {
         sendRaw(AuctionProtocol.CMD_WALLET_HISTORY);
     }
 
+    /** Gửi lệnh TOPUP để nạp tiền vào ví (không ghi rõ kênh nạp). */
     public void topUpWallet(double amount) {
         sendRaw(String.format(Locale.US, "%s %.2f", AuctionProtocol.CMD_TOPUP, amount));
     }
 
+    /** Gửi lệnh TOPUP để nạp tiền vào ví kèm tên kênh/phương thức nạp. */
     public void topUpWallet(double amount, String channel) {
         String safeChannel = AuctionProtocol.sanitizeField(channel);
         if (safeChannel.isEmpty()) {
@@ -632,6 +710,7 @@ public class AuctionClient {
         sendRaw(String.format(Locale.US, "%s %.2f %s", AuctionProtocol.CMD_TOPUP, amount, safeChannel));
     }
 
+    /** Gửi lệnh WITHDRAW để rút tiền từ ví về tài khoản đích destination. */
     public void withdrawWallet(double amount, String destination) {
         String safeDest = AuctionProtocol.sanitizeField(destination);
         if (safeDest.isEmpty()) {
@@ -641,10 +720,12 @@ public class AuctionClient {
         sendRaw(String.format(Locale.US, "%s %.2f %s", AuctionProtocol.CMD_WITHDRAW, amount, safeDest));
     }
 
+    /** Gửi lệnh LIST_USERS để Admin lấy danh sách toàn bộ người dùng. */
     public void requestUsersList() {
         sendRaw(AuctionProtocol.CMD_LIST_USERS);
     }
 
+    /** Gửi lệnh CHAT để nhắn tin realtime trong phòng đấu giá. */
     public void sendRoomChat(String auctionId, String message) {
         sendRaw(String.format("%s %s|%s",
                 AuctionProtocol.CMD_CHAT,
@@ -652,10 +733,12 @@ public class AuctionClient {
                 AuctionProtocol.sanitizeField(message)));
     }
 
+    /** Gửi lệnh CHAT_HISTORY để tải lại lịch sử chat của một phòng đấu giá. */
     public void requestChatHistory(String auctionId) {
         sendRaw(String.format("%s %s", AuctionProtocol.CMD_CHAT_HISTORY, AuctionProtocol.sanitizeField(auctionId)));
     }
 
+    /** Giải mã dòng "PROFILE_DATA id|role|balance|name" thành UserProfile. */
     private UserProfile parseProfileLine(String line) {
         String payload = line.substring(AuctionProtocol.PROFILE_DATA_PREFIX.length());
         String[] parts = payload.split("\\|", 4);
@@ -669,6 +752,7 @@ public class AuctionClient {
                 Double.parseDouble(parts[2].replace(',', '.')));
     }
 
+    /** Giải mã dòng "USER_ROW id|name|role|balance" thành UserProfile. */
     private UserProfile parseUserRowLine(String line) {
         String payload = line.substring(AuctionProtocol.USER_ROW_PREFIX.length());
         String[] parts = payload.split("\\|", 4);
@@ -682,6 +766,7 @@ public class AuctionClient {
                 Double.parseDouble(parts[3].replace(',', '.')));
     }
 
+    /** Giải mã dòng "AUCTION_FULL ..." (ngăn cách bởi '|') thành AuctionDetail. */
     private AuctionDetail parseAuctionDetailLine(String line) {
         String payload = line.substring(AuctionProtocol.AUCTION_FULL_PREFIX.length());
         String[] parts = payload.split("\\|", -1);
@@ -716,6 +801,7 @@ public class AuctionClient {
                 effectiveEndTimeMillis);
     }
 
+    /** Giải mã dòng "WALLET_TX ..." (9 cột ngăn cách bởi '|') thành WalletTxDTO. */
     private WalletTxDTO parseWalletTxLine(String line) {
         String payload = line.substring(AuctionProtocol.WALLET_TX_PREFIX.length());
         String[] parts = payload.split("\\|", 9);
@@ -734,6 +820,7 @@ public class AuctionClient {
                 parts[8]);
     }
 
+    /** Gửi lệnh QUIT và đóng kết nối Socket tới Server. */
     public synchronized void disconnect() {
         if (!connected) {
             return;
@@ -751,6 +838,7 @@ public class AuctionClient {
         }
     }
 
+    /** Kiểm tra Client hiện có đang kết nối sống tới Server hay không. */
     public boolean isConnected() {
         return connected && socket != null && !socket.isClosed();
     }

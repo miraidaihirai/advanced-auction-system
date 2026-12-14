@@ -140,7 +140,7 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
     @FXML
     private Button btnPlaceBid;
 
-    private final double[] quickIncrements = {2_000_000.0, 5_000_000.0, 10_000_000.0, 20_000_000.0};
+    private final double[] quickIncrements = { 2_000_000.0, 5_000_000.0, 10_000_000.0, 20_000_000.0 };
 
     @FXML
     private StackPane autoBidIconWrap;
@@ -265,14 +265,16 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
                 row.getStyleClass().add(item.isLeader() ? "bid-feed-row-leader" : "bid-feed-row");
 
                 String initial = item.bidderId() != null && !item.bidderId().isBlank()
-                        ? item.bidderId().substring(0, 1).toUpperCase(Locale.ROOT) : "B";
+                        ? item.bidderId().substring(0, 1).toUpperCase(Locale.ROOT)
+                        : "B";
                 StackPane avatar = new StackPane(new Label(initial));
                 avatar.setMinSize(26, 26);
                 avatar.setMaxSize(26, 26);
                 avatar.setStyle(item.isLeader()
                         ? "-fx-background-color: #FF7B24; -fx-background-radius: 13;"
                         : "-fx-background-color: #475569; -fx-background-radius: 13;");
-                ((Label) avatar.getChildren().get(0)).setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 11px;");
+                ((Label) avatar.getChildren().get(0))
+                        .setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 11px;");
 
                 VBox mid = new VBox(1);
                 HBox.setHgrow(mid, Priority.ALWAYS);
@@ -404,7 +406,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             lblRoomTitle.setText(itemName);
             lblAuctionId.setText(currentAuctionId);
             lblItemName.setText(itemName);
-            lblCategoryTag.setText(FormatUtils.categoryLabel(FormatUtils.detectCategory(detail.category(), itemName)).toUpperCase(Locale.ROOT));
+            lblCategoryTag.setText(FormatUtils.categoryLabel(FormatUtils.detectCategory(detail.category(), itemName))
+                    .toUpperCase(Locale.ROOT));
             lblDescription.setText(detail.description() != null && !detail.description().isBlank()
                     ? detail.description()
                     : "Sản phẩm đấu giá chính hãng đã qua kiểm định bởi Admin BidX.");
@@ -413,7 +416,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             String sellerDisplay = detail.sellerName() + " (" + detail.sellerId() + ")";
             lblSeller.setText(sellerDisplay);
             lblSellerAvatar.setText(detail.sellerName() != null && !detail.sellerName().isBlank()
-                    ? detail.sellerName().substring(0, 1).toUpperCase(Locale.ROOT) : "S");
+                    ? detail.sellerName().substring(0, 1).toUpperCase(Locale.ROOT)
+                    : "S");
             lblStartPrice.setText(FormatUtils.formatVnd(detail.startPrice()));
             lblMinStep.setText("+" + FormatUtils.formatVnd(stepPrice));
 
@@ -435,7 +439,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             lblTotalBidBadge.setText(detail.bidCount() + " lượt");
             if (lvRoomChat != null) {
                 lvRoomChat.getItems().clear();
-                lvRoomChat.getItems().add("SYSTEM|Chào mừng đến với phòng đấu giá " + itemName + "! Gửi tin nhắn hoặc thả reaction ngay.");
+                lvRoomChat.getItems().add("SYSTEM|Chào mừng đến với phòng đấu giá " + itemName
+                        + "! Gửi tin nhắn hoặc thả reaction ngay.");
             }
 
             setDefaultBidInputs();
@@ -496,7 +501,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         List<String> multiKeys = ProductImageService.parseImageKeys(primaryKey);
 
         if (multiKeys.size() > 1) {
-            // Sản phẩm có nhiều ảnh thật do Seller tải lên -> hiển thị đầy đủ từng ảnh riêng biệt
+            // Sản phẩm có nhiều ảnh thật do Seller tải lên -> hiển thị đầy đủ từng ảnh
+            // riêng biệt
             for (int i = 0; i < multiKeys.size(); i++) {
                 final String imgKey = multiKeys.get(i);
                 ImageView thumb = new ImageView();
@@ -536,7 +542,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         for (int i = 0; i < angles.size(); i++) {
             final ProductImageService.GalleryAngle angle = angles.get(i);
             ImageView thumb = new ImageView();
-            ProductImageService.loadIntoImageViewWithAngle(thumb, currentAuctionId, name, resolvedKey, 108, 66, 8, angle);
+            ProductImageService.loadIntoImageViewWithAngle(thumb, currentAuctionId, name, resolvedKey, 108, 66, 8,
+                    angle);
 
             Label angleTag = new Label(angle.label());
             angleTag.setStyle("-fx-background-color: rgba(8,12,24,0.78); -fx-text-fill: #F8FAFC;"
@@ -554,7 +561,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
                     child.getStyleClass().remove("thumb-frame-active");
                 }
                 frame.getStyleClass().add("thumb-frame-active");
-                ProductImageService.loadIntoImageViewWithAngle(imgShowcase, currentAuctionId, name, resolvedKey, 790, 310, 14, angle);
+                ProductImageService.loadIntoImageViewWithAngle(imgShowcase, currentAuctionId, name, resolvedKey, 790,
+                        310, 14, angle);
                 FadeTransition ft = new FadeTransition(Duration.millis(200), imgShowcase);
                 ft.setFromValue(0.45);
                 ft.setToValue(1.0);
@@ -582,7 +590,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         if (animate) {
             BidXAnimations.pricePopFlash(lblCurrentPrice);
         }
-        boolean hasLeader = highestBidderId != null && !highestBidderId.isBlank() && !"NONE".equalsIgnoreCase(highestBidderId);
+        boolean hasLeader = highestBidderId != null && !highestBidderId.isBlank()
+                && !"NONE".equalsIgnoreCase(highestBidderId);
         lblHighestBidder.setText(hasLeader ? "★ Dẫn đầu: " + highestBidderId : "Chưa có lượt đặt giá");
         lblStepInfo.setText("Bước: +" + FormatUtils.formatVnd(stepPrice));
     }
@@ -607,7 +616,7 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
      * Phân quyền giao diện tuyệt đối theo đúng vai trò:
      * - BIDDER: chỉ đặt bid / bật Auto-Bid (hoặc thanh toán nếu thắng)
      * - SELLER: KHÔNG được đặt bid, chỉ theo dõi phiên & xem tiền chảy về ví
-     * - ADMIN:  KHÔNG được đặt bid, chỉ giám sát & chốt phiên nếu cần
+     * - ADMIN: KHÔNG được đặt bid, chỉ giám sát & chốt phiên nếu cần
      */
     private void updateRoleControls() {
         UserProfile me = clientSession != null ? clientSession.getCurrentUser() : null;
@@ -616,7 +625,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         boolean isBidder = !isSeller && !isAdmin;
         boolean running = isStatusRunning();
         boolean iAmWinner = me != null && me.userId().equals(highestBidderId);
-        boolean hasWinner = highestBidderId != null && !highestBidderId.isBlank() && !"NONE".equalsIgnoreCase(highestBidderId);
+        boolean hasWinner = highestBidderId != null && !highestBidderId.isBlank()
+                && !"NONE".equalsIgnoreCase(highestBidderId);
 
         setVisibleManaged(bidderControlsBox, isBidder && running);
         setVisibleManaged(sellerLockBox, isSeller);
@@ -627,7 +637,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         if (isSeller) {
             if (running) {
                 lblSellerPayoutInfo.setText(hasWinner
-                        ? "Doanh thu dự kiến về ví Seller: +" + FormatUtils.formatVnd(currentPrice) + " (Người giữ giá: " + highestBidderId + ")"
+                        ? "Doanh thu dự kiến về ví Seller: +" + FormatUtils.formatVnd(currentPrice)
+                                + " (Người giữ giá: " + highestBidderId + ")"
                         : "Đang chờ Bidder đầu tiên đặt giá...");
             } else if (hasWinner) {
                 lblSellerPayoutInfo.setText("💰 TIỀN ĐÃ CHẢY VỀ VÍ SELLER: +" + FormatUtils.formatVnd(currentPrice)
@@ -658,7 +669,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
 
         if (isBidder && !running && !iAmWinner) {
             lblEndedSummary.setText(hasWinner
-                    ? "Phiên đã kết thúc • Người thắng: " + highestBidderId + " (" + FormatUtils.formatVnd(currentPrice) + ")"
+                    ? "Phiên đã kết thúc • Người thắng: " + highestBidderId + " (" + FormatUtils.formatVnd(currentPrice)
+                            + ")"
                     : "Phiên đã kết thúc mà chưa có người thắng.");
         }
     }
@@ -686,21 +698,21 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
     private void updateSmartQuickBidChips() {
         double[] increments;
         if (currentPrice >= 100_000_000.0) {
-            increments = new double[]{
+            increments = new double[] {
                     Math.max(stepPrice, 10_000_000.0),
                     Math.max(stepPrice * 2, 20_000_000.0),
                     Math.max(stepPrice * 4, 35_000_000.0),
                     Math.max(stepPrice * 8, 50_000_000.0)
             };
         } else if (currentPrice >= 25_000_000.0) {
-            increments = new double[]{
+            increments = new double[] {
                     Math.max(stepPrice, 3_000_000.0),
                     Math.max(stepPrice * 2, 5_000_000.0),
                     Math.max(stepPrice * 4, 10_000_000.0),
                     Math.max(stepPrice * 8, 20_000_000.0)
             };
         } else {
-            increments = new double[]{
+            increments = new double[] {
                     Math.max(stepPrice, 2_000_000.0),
                     Math.max(stepPrice * 2, 5_000_000.0),
                     Math.max(stepPrice * 4, 10_000_000.0),
@@ -708,7 +720,7 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             };
         }
         System.arraycopy(increments, 0, quickIncrements, 0, 4);
-        Button[] btns = {btnQuick1, btnQuick2, btnQuick3, btnQuick4};
+        Button[] btns = { btnQuick1, btnQuick2, btnQuick3, btnQuick4 };
         for (int i = 0; i < 4; i++) {
             if (btns[i] != null) {
                 btns[i].setText(formatShortIncrement(quickIncrements[i]));
@@ -1057,7 +1069,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             for (int i = 0; i < lvBidHistory.getItems().size(); i++) {
                 BidFeedItem old = lvBidHistory.getItems().get(i);
                 if (old.isLeader()) {
-                    lvBidHistory.getItems().set(i, new BidFeedItem(old.bidderId(), old.amount(), old.timeText(), false));
+                    lvBidHistory.getItems().set(i,
+                            new BidFeedItem(old.bidderId(), old.amount(), old.timeText(), false));
                 }
             }
             lvBidHistory.getItems().add(0, new BidFeedItem(bidderId, newPrice, timeStr, true));
@@ -1140,7 +1153,8 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
     }
 
     @Override
-    public void onChatMessageReceived(String auctionId, String senderId, String senderName, String role, String message) {
+    public void onChatMessageReceived(String auctionId, String senderId, String senderName, String role,
+            String message) {
         if (!auctionId.equals(currentAuctionId) || message == null) {
             return;
         }
@@ -1174,10 +1188,12 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
                 return;
             }
             lvRoomChat.getItems().clear();
-            lvRoomChat.getItems().add("SYSTEM|Chào mừng đến với phòng đấu giá " + itemName + "! Gửi tin nhắn hoặc chèn emoji giao lưu ngay.");
+            lvRoomChat.getItems().add("SYSTEM|Chào mừng đến với phòng đấu giá " + itemName
+                    + "! Gửi tin nhắn hoặc chèn emoji giao lưu ngay.");
             for (ChatMessageDTO msg : messages) {
                 String shortTime = FormatUtils.formatTimestampShort(msg.timestamp());
-                lvRoomChat.getItems().add(msg.senderName() + " (" + msg.role() + ")|" + shortTime + "|" + msg.message());
+                lvRoomChat.getItems()
+                        .add(msg.senderName() + " (" + msg.role() + ")|" + shortTime + "|" + msg.message());
             }
             lvRoomChat.scrollTo(lvRoomChat.getItems().size() - 1);
         });
