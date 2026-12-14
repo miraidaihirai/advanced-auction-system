@@ -710,7 +710,7 @@ public class SellerDashboardController implements SessionAware {
         try {
             startPrice = Double.parseDouble(startStr);
             stepPrice = Double.parseDouble(stepStr);
-            if (startPrice <= 0 || stepPrice <= 0) {
+            if (!Double.isFinite(startPrice) || !Double.isFinite(stepPrice) || startPrice <= 0 || stepPrice <= 0) {
                 throw new NumberFormatException();
             }
         } catch (NumberFormatException e) {

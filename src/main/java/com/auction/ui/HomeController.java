@@ -239,7 +239,7 @@ public class HomeController implements SessionAware {
                                     d.startPrice(), newPrice, d.stepPrice(), bidderId, d.status(),
                                     d.endTimeMillis(), d.requestedDurationSec(), d.bidCount() + 1,
                                     d.payoutSettled(), d.imageKey(), d.rejectionReason(), d.description(),
-                                    d.itemSpecs());
+                                    d.itemSpecs(), d.effectiveEndTimeMillis());
                             allAuctions.set(i, updated);
                             clientSession.updateAuctionCache(allAuctions);
                             for (ProductCardController c : activeCardControllers) {

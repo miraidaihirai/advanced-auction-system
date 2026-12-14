@@ -538,8 +538,8 @@ public class BidXWalletPanel extends HBox {
         lblDepositError.setVisible(false);
         lblDepositError.setManaged(false);
         double amt = parseAmount(txtDepositAmount.getText());
-        if (amt < 100_000) {
-            showDepositError("Số tiền nạp tối thiểu là 100.000 đ.");
+        if (!Double.isFinite(amt) || amt < 100_000 || amt > 100_000_000_000.0) {
+            showDepositError("Số tiền nạp hợp lệ từ 100.000 đ đến 100 tỷ đ.");
             BidXAnimations.shake(txtDepositAmount);
             return;
         }
@@ -556,7 +556,7 @@ public class BidXWalletPanel extends HBox {
         String holder = txtAccountHolder.getText() != null ? txtAccountHolder.getText().trim() : "";
         double amt = parseAmount(txtWithdrawAmount.getText());
 
-        if (accNum.replaceAll("\\s+", "").length() < 6) {
+        if (!accNum.replaceAll("\\s+", "").matches("\\d{6,}")) {
             showWithdrawError("Vui lòng nhập số tài khoản ngân hàng hợp lệ (tối thiểu 6 chữ số).");
             BidXAnimations.shake(txtBankAccount);
             return;
@@ -566,7 +566,7 @@ public class BidXWalletPanel extends HBox {
             BidXAnimations.shake(txtAccountHolder);
             return;
         }
-        if (amt <= 0) {
+        if (!Double.isFinite(amt) || amt <= 0) {
             showWithdrawError("Vui lòng nhập số tiền cần rút lớn hơn 0 đ.");
             BidXAnimations.shake(txtWithdrawAmount);
             return;

@@ -162,7 +162,7 @@ public class ViewManager {
      * Xóa cache các dashboard khi đăng xuất để tài khoản tiếp theo luôn nạp giao diện sạch mới.
      */
     public static void clearSessionViews() {
-        for (String name : java.util.List.of("Home", "SellerDashboard", "AdminDashboard", "AuctionRoom")) {
+        for (String name : java.util.List.of("LogIn", "Register", "Home", "SellerDashboard", "AdminDashboard", "AuctionRoom")) {
             ViewEntry entry = cache.remove(name);
             if (entry != null && entry.controller instanceof SessionAware aware) {
                 try {

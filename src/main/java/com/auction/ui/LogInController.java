@@ -224,6 +224,9 @@ public class LogInController implements SessionAware {
         try {
             if (portField != null && !portField.getText().isBlank()) {
                 port = Integer.parseInt(portField.getText().trim());
+                if (port <= 0 || port > 65535) {
+                    throw new NumberFormatException("Port out of range");
+                }
             }
         } catch (NumberFormatException e) {
             errorLabel.setText("Cổng kết nối không hợp lệ.");

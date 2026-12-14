@@ -119,8 +119,14 @@ public class AuctionManager {
     public boolean markAuctionPaid(String auctionId) {
         Auction auction = auctionMap.get(auctionId);
         if (auction != null) {
+            if (!auction.isPayoutSettled()) {
+                settleAuctionFunds(auction);
+            }
+            String winnerId = auction.getHighestBidderId();
+            if (winnerId != null && userMap.get(winnerId) != null && !auction.isPayoutSettled()) {
+                return false;
+            }
             auction.markPaid();
-            settleAuctionFunds(auction);
             if (autoSave) {
                 saveState();
             }
@@ -150,6 +156,7 @@ public class AuctionManager {
         if (winner != null && finalAmount > 0) {
             paymentCollected = winner.deductBalance(finalAmount); // trừ tiền người thắng
             if (!paymentCollected) {
+                auction.releasePayoutSettlement();
                 System.err.printf(
                         "[BidX Settlement] Winner [%s] has insufficient balance (%.2f < %.2f) for auction [%s]%n",
                         winner.getId(), winner.getBalance(), finalAmount, auction.getId());
@@ -348,7 +355,7 @@ public class AuctionManager {
         } else if (auction.getStatus() == Auction.Status.RUNNING && !auction.getBidHistory().isEmpty()) {
             throw new IllegalStateException("Không thể xóa phiên đang diễn ra đã có người đặt giá");
         }
-        auction.cancelTimer();
+        auction.markDeleted();
         boolean removed = auctionMap.remove(auctionId) != null;
         if (removed && autoSave) {
             saveState();
@@ -557,13 +564,7 @@ public class AuctionManager {
             if (excludeAuctionId != null && excludeAuctionId.equals(a.getId())) {
                 continue;
             }
-            if (!bidderId.equals(a.getHighestBidderId())) {
-                continue;
-            }
-            Auction.Status st = a.getStatus();
-            if (st == Auction.Status.RUNNING || (st == Auction.Status.FINISHED && !a.isPayoutSettled())) {
-                reserved += a.getCurrentPrice();
-            }
+            reserved += a.getReservedAmountForBidder(bidderId);
         }
         return reserved;
     }
@@ -707,7 +708,7 @@ public class AuctionManager {
                         placedAny = true;
                         break;
                     } catch (Exception ignored) {
-                        break;
+                        continue;
                     }
                 }
             }

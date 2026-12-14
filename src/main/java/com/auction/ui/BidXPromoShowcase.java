@@ -54,7 +54,7 @@ public class BidXPromoShowcase extends StackPane {
                     "item_camera_leica",
                     "⚡ ANTI-SNIPING +20S",
                     "CÔNG NGHỆ CHỐNG\nCƯỚP GIÂY CUỐI",
-                    "Đặt giá trong 30 giây cuối tự động gia hạn thêm thời gian công bằng",
+                    "Đặt giá trong 10 giây cuối tự động gia hạn thêm thời gian công bằng",
                     "18.500.000 đ",
                     "#38BDF8",
                     "#A855F7",

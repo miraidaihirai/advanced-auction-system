@@ -420,7 +420,8 @@ public class AuctionClient {
                         // HISTORY_END <auctionId>
                         String[] parts = line.split("\\s+");
                         String aucId = parts.length >= 2 ? parts[1] : currentHistoryAuctionId;
-                        List<BidTransaction> history = (currentHistoryBuffer != null) ? currentHistoryBuffer
+                        List<BidTransaction> history = (currentHistoryBuffer != null)
+                                ? List.copyOf(currentHistoryBuffer)
                                 : Collections.emptyList();
                         for (AuctionEventListener l : listeners) {
                             try {
@@ -440,7 +441,9 @@ public class AuctionClient {
                 System.out.printf("[AuctionClient] Connection lost: %s%n", e.getMessage());
             }
         } finally {
-            if (connected) {
+            boolean wasConnected = connected;
+            disconnect();
+            if (wasConnected) {
                 for (AuctionEventListener listener : listeners) {
                     try {
                         listener.onDisconnected();
@@ -448,7 +451,6 @@ public class AuctionClient {
                     }
                 }
             }
-            disconnect();
         }
     }
 

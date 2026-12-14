@@ -187,7 +187,7 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
 
     private ClientSession clientSession;
     private AuctionDetail currentDetail;
-    private String currentAuctionId = "";
+    private volatile String currentAuctionId = "";
     private String itemName = "";
     private double currentPrice = 0.0;
     private double stepPrice = 500_000.0;
@@ -430,6 +430,9 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             updateSmartQuickBidChips();
             updateRoleControls();
             updateCountdownDisplay();
+            if (countdownTimeline != null) {
+                countdownTimeline.play();
+            }
             updateWalletBadge(clientSession != null ? clientSession.getCurrentUser() : null);
 
             priceSeries.getData().clear();
@@ -816,6 +819,9 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         }
         try {
             double amount = Double.parseDouble(raw);
+            if (!Double.isFinite(amount) || amount <= 0) {
+                throw new NumberFormatException("Invalid bid amount");
+            }
             if (me != null && me.balance() < amount) {
                 String msg = "Số dư ví không đủ (" + FormatUtils.formatVnd(me.balance())
                         + ") để đặt " + FormatUtils.formatVnd(amount) + ". Vui lòng nạp thêm tiền!";
@@ -852,6 +858,9 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         try {
             double maxBid = Double.parseDouble(txtAutoMaxBid.getText().trim().replaceAll("[,._\\s]", ""));
             double inc = Double.parseDouble(txtAutoIncrement.getText().trim().replaceAll("[,._\\s]", ""));
+            if (!Double.isFinite(maxBid) || maxBid <= 0 || !Double.isFinite(inc) || inc <= 0) {
+                throw new NumberFormatException("Invalid auto-bid values");
+            }
             UserProfile me = clientSession.getCurrentUser();
             if (me != null && me.balance() < maxBid) {
                 String msg = "Số dư ví không đủ (" + FormatUtils.formatVnd(me.balance())
@@ -999,15 +1008,20 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
         if (txtChatInput == null || clientSession == null || !clientSession.isConnected()) {
             return;
         }
-        String text = txtChatInput.getText() != null ? txtChatInput.getText().trim() : "";
+        String text = txtChatInput.getText() != null
+                ? txtChatInput.getText().replace('\r', ' ').replace('\n', ' ').trim()
+                : "";
         if (text.isEmpty()) {
             return;
         }
-        if (text.startsWith("REACT:")) {
+        while (text.startsWith("REACT:")) {
             text = text.substring("REACT:".length()).trim();
-            if (text.isEmpty()) {
-                return;
-            }
+        }
+        if (text.isEmpty()) {
+            return;
+        }
+        if (text.length() > 500) {
+            text = text.substring(0, 500);
         }
         clientSession.getClient().sendRoomChat(currentAuctionId, text);
         txtChatInput.clear();
@@ -1025,6 +1039,10 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             } catch (Exception ignored) {
             }
         }
+        currentAuctionId = "";
+        if (countdownTimeline != null) {
+            countdownTimeline.pause();
+        }
         ViewManager.returnToRoleHome();
     }
 
@@ -1036,6 +1054,9 @@ public class AuctionRoomController implements SessionAware, AuctionClient.Auctio
             return;
         }
         Platform.runLater(() -> {
+            if (!auctionId.equals(currentAuctionId)) {
+                return;
+            }
             double delta = Math.max(0, newPrice - this.currentPrice);
             this.currentPrice = newPrice;
             this.highestBidderId = bidderId;
