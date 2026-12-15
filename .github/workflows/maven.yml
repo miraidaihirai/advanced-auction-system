@@ -49,14 +49,16 @@ jobs:
           path: target/surefire-reports/
           retention-days: 7
 
+      - name: Prepare Release Bundle
+        run: |
+          mkdir -p dist
+          cp target/OnlineAuctionApp.jar start-server.bat start-client.bat dist/
+
       - name: Upload Packaged Fat JAR (Delivery Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: bidx-app-jar
-          path: |
-            target/OnlineAuctionApp.jar
-            start-server.bat
-            start-client.bat
+          path: dist/
           retention-days: 14
 
       - name: Publish Test Summary
@@ -90,7 +92,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ github.ref_name }}" \
-            release-files/target/OnlineAuctionApp.jar \
+            --repo "${{ github.repository }}" \
+            release-files/OnlineAuctionApp.jar \
             release-files/start-server.bat \
             release-files/start-client.bat \
             --title "BidX ${{ github.ref_name }}" \
