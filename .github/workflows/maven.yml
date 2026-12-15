@@ -1,8 +1,9 @@
-name: Java CI with Maven
+name: Java CI/CD with Maven
 
 on:
   push:
     branches: [ "main", "dev", "feature/**" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "main", "dev" ]
   workflow_dispatch:
@@ -48,6 +49,16 @@ jobs:
           path: target/surefire-reports/
           retention-days: 7
 
+      - name: Upload Packaged Fat JAR (Delivery Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bidx-app-jar
+          path: |
+            target/OnlineAuctionApp.jar
+            start-server.bat
+            start-client.bat
+          retention-days: 14
+
       - name: Publish Test Summary
         if: always()
         run: |
@@ -58,3 +69,29 @@ jobs:
           if [ -f target/site/jacoco/index.html ]; then
             echo "- **Báo cáo JaCoCo:** Đã tạo thành công tại \`target/site/jacoco/index.html\`" >> $GITHUB_STEP_SUMMARY
           fi
+
+  release:
+    name: CD - Publish GitHub Release
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Packaged Fat JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: bidx-app-jar
+          path: release-files
+
+      - name: Create GitHub Release with Executable JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            release-files/target/OnlineAuctionApp.jar \
+            release-files/start-server.bat \
+            release-files/start-client.bat \
+            --title "BidX ${{ github.ref_name }}" \
+            --generate-notes
